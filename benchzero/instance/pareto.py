@@ -11,45 +11,17 @@ from __future__ import annotations
 import numpy as np
 
 
-def dominates(a: np.ndarray, b: np.ndarray) -> bool:
-    """Return True if objective vector `a` Pareto-dominates `b` (all minimize).
+from benchzero.pareto.dominance import dominates as _dominates, non_dominated_mask as _non_dominated_mask
 
-    a ≺ b iff: a_k ≤ b_k for all k AND a_k < b_k for at least one k.
-    """
-    return bool(np.all(a <= b) and np.any(a < b))
+dominates = _dominates
 
 
 def non_dominated_filter(F: np.ndarray) -> np.ndarray:
     """Return a boolean mask of the non-dominated rows in F.
 
-    Parameters
-    ----------
-    F : np.ndarray, shape (N, n_obj)
-        Objective matrix (all minimized).
-
-    Returns
-    -------
-    np.ndarray, shape (N,), dtype bool
-        True for non-dominated solutions.
+    Delegates to the vectorized, lexicographic non_dominated_mask.
     """
-    N = F.shape[0]
-    is_nd = np.ones(N, dtype=bool)
-
-    for i in range(N):
-        if not is_nd[i]:
-            continue
-        for j in range(i + 1, N):
-            if not is_nd[j]:
-                continue
-            # Check if i dominates j
-            if np.all(F[i] <= F[j]) and np.any(F[i] < F[j]):
-                is_nd[j] = False
-            # Check if j dominates i
-            elif np.all(F[j] <= F[i]) and np.any(F[j] < F[i]):
-                is_nd[i] = False
-                break  # i is dominated, move on
-
-    return is_nd
+    return _non_dominated_mask(F, unique=False)
 
 
 def non_dominated_set(F: np.ndarray) -> np.ndarray:
