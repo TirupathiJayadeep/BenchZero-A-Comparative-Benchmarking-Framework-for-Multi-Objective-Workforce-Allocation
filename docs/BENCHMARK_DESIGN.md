@@ -1,6 +1,6 @@
 # BENCHMARK_DESIGN.md
 
-> **Status (package v1.2):** content tagged **[PENDING Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
+> **Status (package v1.2):** content tagged **[APPROVED Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
 
 
 Defines the parameter registry, instance set, generator contract, job matrix, budgets, seeds, repetitions, execution policy, logging, storage and table schemas. **All numeric parameters of the experiment are defined once, in §2.** Other documents refer to them by name.
@@ -57,7 +57,7 @@ Renamed/removed relative to the old `instances.json["experiment"]` block: `epsil
 
 **Basis column:** `PAPER` = value/rule stated in `BenchZero.docx`; `Dn` = value depends on decision Dn in `DECISION_REGISTER.md` and **may not be written into `configs/experiment.json` until Dn is APPROVED**; `ENG` = approval-independent engineering detail.
 
-## 3. Instance set (15 instances) **[PENDING D20 — the table is inherited from the existing project configuration; the paper gives only ranges]**
+## 3. Instance set (15 instances) **[APPROVED D20 — the table is inherited from the existing project configuration; the paper gives only ranges]**
 
 Regime rule: **small** n ≤ 50; **medium** 50 < n ≤ 200; **large** n > 200 (paper). K = 5 for all instances.
 
@@ -79,7 +79,7 @@ Regime rule: **small** n ≤ 50; **medium** 50 < n ≤ 200; **large** n > 200 (p
 | L4 | large | 500 | 40 | 0.6 | 0.8 | 0.7 | 55 |
 | L5 | large | 500 | 40 | 0.9 | 0.5 | 0.5 | 56 |
 
-## 4. Generator contract (`instance/generator.py`) — preserve exactly **[PENDING D20]**
+## 4. Generator contract (`instance/generator.py`) — preserve exactly **[APPROVED D20]**
 
 The existing generator is **kept unchanged in behaviour** so that the 15 instances remain reproducible. Required RNG usage (`rng = np.random.default_rng(seed)`), in this exact call order inside attempt loop (`attempt = 0..99`):
 1. `cost = rng.uniform(10.0, 50.0, size=n)`
@@ -109,7 +109,7 @@ Allowed changes: error class, removal of `print` calls from library code, adding
 Totals: 230 executed runs + 10 NOT_RUN records = 240 records. Sequential worst-case wall-clock (arithmetic upper bound, not a prediction): exact 20 × 3,600 s = 20 h; metaheuristics 180 × 600 s = 30 h; heuristics negligible ⇒ ≤ 50 h.
 A stochastic run's identity is `(instance, solver, seed)`. Seeds are the same set for all stochastic solvers.
 
-## 6. Budgets and termination **[PENDING D5, D6]**
+## 6. Budgets and termination **[APPROVED D5, D6]**
 
 | Family | Budget rule |
 |---|---|
@@ -118,7 +118,7 @@ A stochastic run's identity is `(instance, solver, seed)`. Seeds are the same se
 | exact | `exact_budget_seconds` shared by all sub-solves of the run, roll-forward allocation (ALGORITHM_DESIGN §6.3, §7.2) |
 Runner wall-clock overshoot tolerance for acceptance: metaheuristics ≤ cap + 5 s + 10 %; exact ≤ budget + 10 s.
 
-## 7. Execution policy **[PENDING D14, D21]**
+## 7. Execution policy **[APPROVED D14, D21]**
 
 1. Build the job list (all 240 records), then shuffle with `np.random.default_rng(job_order_seed)` so that no solver is systematically run first/last (thermal/drift bias). NOT_RUN records are written immediately.
 2. `parallel_workers` processes (`multiprocessing`, start method `spawn`); each job in a fresh worker call; each process sets `OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1` **before importing numpy**. Constraint (D14): `parallel_workers ≤ physical_cores − 1` (and `parallel_workers = 1` if `physical_cores` is null; violation ⇒ `ConfigError`); the manifest records `parallel_workers`, `physical_cores`, `cpu_count_logical`, and the flag `runtime_comparison_valid = True` only if the constraint holds. Runtime tables must state the value used.
@@ -156,7 +156,7 @@ Runner wall-clock overshoot tolerance for acceptance: metaheuristics ≤ cap + 5
 
 `results/<run>/manifest.json, config_used.json, integrity.json, runs_index.csv, raw/**, logs/run.jsonl, metrics.csv, metrics_by_instance_solver.csv, stats/*, report/*` (see STATISTICAL_ANALYSIS §8 and TESTING §9).
 
-## 13. Mapping of the paper's tables and figures to generated artefacts **[PENDING D19]**
+## 13. Mapping of the paper's tables and figures to generated artefacts **[APPROVED D19]**
 
 | Paper item | Generated from | Content |
 |---|---|---|

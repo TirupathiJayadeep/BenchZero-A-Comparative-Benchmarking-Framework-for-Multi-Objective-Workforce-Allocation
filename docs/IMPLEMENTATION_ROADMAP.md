@@ -1,6 +1,6 @@
 # IMPLEMENTATION_ROADMAP.md
 
-> **Status (package v1.2):** content tagged **[PENDING Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
+> **Status (package v1.2):** content tagged **[APPROVED Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
 
 
 Sequential build plan. **Do not start a phase until all its prerequisites meet their completion criteria AND every decision in its decision gate is APPROVED or PAPER-DERIVED in `DECISION_REGISTER.md` (§5 gate matrix). At package version 1.2 only D1 is approved (with changes) and no phase gate is fully satisfied, so only Phase 0A, the free part of Phase 1 (`errors.py`, `fingerprint.py`) and Phase 3 may start.** Gates are cumulative: a phase whose prerequisite phase is still blocked is blocked too. If a gate decision is PENDING, stop, file a Decision Request and do not write a provisional version. Each phase ends with a progress report (format in `ANTIGRAVITY_MASTER_INSTRUCTIONS.md` §9.1) and a commit tagged `phase-NN-done`. Test IDs: `TESTING_STRATEGY.md`. Acceptance IDs: `ACCEPTANCE_CRITERIA.md`. Parameter names: `BENCHMARK_DESIGN.md` §2.

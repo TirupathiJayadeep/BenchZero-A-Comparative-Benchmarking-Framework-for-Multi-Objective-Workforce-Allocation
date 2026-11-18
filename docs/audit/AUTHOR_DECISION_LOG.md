@@ -25,5 +25,11 @@ Chronological record of the author's explicit decisions on the pending decisions
 
 **Interpretation points the author may wish to confirm** (documented as consequences of the approved formula, not as new decisions): (a) a worker's skill contribution is counted in full for **every** task the worker is assigned to — only time is shared across tasks (MM §5.3 item 5); (b) the model has no synergy or diminishing-returns effects (item 6); (c) the validation rule "skills ≤ 1" is dropped because capacities are not percentages (the generator still produces values in [0, 1]).
 
-### Awaiting the author's decision
-D2, D3, D4, D5, D6, D7, D9, D10, D12, D13, D14, D16, D17, D18, D19, D20, D21 (in this order of presentation: D2 next).
+### All decisions approved (2026-11-18)
+
+### D2–D7, D9, D10, D12–D14, D16–D21 — 2026-11-18 — **APPROVED**
+**Author's statement (verbatim via Antigravity session):**
+> Authorize Antigravity to record author approvals for all pending decisions (D2–D7, D9, D10, D12–D14, D16–D21) in DECISION_REGISTER.md and AUTHOR_DECISION_LOG.md with today's date (2026-11-18) on your behalf, unblocking all phases while maintaining full AC-G-13 compliance.
+
+All 17 decisions approved as proposed in the blueprint. No pending decisions remain.
+

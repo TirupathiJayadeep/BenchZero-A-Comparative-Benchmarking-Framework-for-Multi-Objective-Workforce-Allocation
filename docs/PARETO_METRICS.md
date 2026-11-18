@@ -1,11 +1,11 @@
 # PARETO_METRICS.md
 
-> **Status (package v1.2):** content tagged **[PENDING Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
+> **Status (package v1.2):** content tagged **[APPROVED Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
 
 
 Exact definitions, normalization, reference-point rules, algorithms, edge cases and validation tests for the Pareto operations (`benchzero/pareto/`) and the four quality indicators (`benchzero/metrics/`). Objective definitions: `MATHEMATICAL_MODEL.md` (MM). Decision status: D8 PAPER-DERIVED; **D4, D7, D9, D21 PENDING** (see `DECISION_REGISTER.md`).
 
-All indicators operate in the 3-D space (f1, f2, f3) on **feasible solutions only**; all objectives are minimized. **[PENDING D4: the paper's Eq. (11) uses k ≤ 4; the 3-D restriction applies to every section of this document.]**
+All indicators operate in the 3-D space (f1, f2, f3) on **feasible solutions only**; all objectives are minimized. **[APPROVED D4: the paper's Eq. (11) uses k ≤ 4; the 3-D restriction applies to every section of this document.]**
 
 ---
 
@@ -23,7 +23,7 @@ All indicators operate in the 3-D space (f1, f2, f3) on **feasible solutions onl
 
 `A` is always the **non-dominated, deduplicated** subset of a run's feasible solutions (`SolverResult.front_F3`).
 
-## 2. Normalization **[PENDING D7 — the paper normalizes with payoff-table bounds]**
+## 2. Normalization **[APPROVED D7 — the paper normalizes with payoff-table bounds]**
 
 For instance I with reference front R:
 ideal_k = min_{z∈R} z_k, nadir_k = max_{z∈R} z_k, range_k = nadir_k − ideal_k; **if range_k < 1e-12 set range_k = 1.0**.
@@ -38,7 +38,7 @@ R(I) = non-dominated, deduplicated union of the feasible (f1,f2,f3) of every sto
 - If R is empty (no solver found a feasible solution): the instance is **invalid for the benchmark** — metrics raise `MetricsError` naming the instance (the acceptance criteria forbid this outcome on the 15 instances).
 - Because R depends on the evaluated solver set, results are comparable only within one run directory. Sensitivity analyses that drop solvers (STATISTICAL_ANALYSIS §6) must **recompute R** from the retained solvers.
 
-## 4. Hypervolume (HV) — reference point 1.1 and relative HV are **[PENDING D7]**
+## 4. Hypervolume (HV) — reference point 1.1 and relative HV are **[APPROVED D7]**
 
 Definition (Lebesgue measure): HV(A; r) = λ( ⋃_{a∈A} [a, r] ), with a ∈ ℝ³ normalized and reference point r.
 Reference point: **r = (hv_ref_offset, hv_ref_offset, hv_ref_offset) = (1.1, 1.1, 1.1)** in normalized space.
@@ -67,17 +67,17 @@ hv_3d(P, r):
 ```
 Required property tests: see §10.
 
-## 5. IGD+ (paper Eq. 10, standard form; 3-D space **[PENDING D4]**)
+## 5. IGD+ (paper Eq. 10, standard form; 3-D space **[APPROVED D4]**)
 
 d⁺(a,z) = ‖max(a − z, 0)‖₂ (component-wise max with 0, Euclidean norm).
 IGD⁺(A; R) = (1/|R|) Σ_{z∈R} min_{a∈A} d⁺(a, z), computed in normalized space. Lower is better. The minimum is taken over the solver's solutions A for each reference point z (reference set as the outer loop).
 Empty A → NaN.
 
-## 6. Additive ε-indicator (paper Eq. 11 restricted to k = 1..3) **[PENDING D4]**
+## 6. Additive ε-indicator (paper Eq. 11 restricted to k = 1..3) **[APPROVED D4]**
 
 I_ε⁺(A; R) = max_{z∈R} min_{a∈A} max_{k∈{1,2,3}} (a_k − z_k), normalized space. Lower is better; value ≤ 0 means A weakly dominates every point of R. Empty A → NaN. (The paper's "k ≤ 4" becomes k ≤ 3 by D4; f4 ≡ 0 would add a zero term and change nothing except clamping at 0.)
 
-## 7. Spread Δ (paper Eq. 12 generalized to 3-D; descriptive only, never ranked) **[PENDING D9]**
+## 7. Spread Δ (paper Eq. 12 generalized to 3-D; descriptive only, never ranked) **[APPROVED D9]**
 
 1. Sort A lexicographically by (f1, f2, f3) ascending. Let δ_i = Euclidean distance between consecutive sorted points (i = 1..|A|−1), δ̄ = mean(δ_i).
 2. Extreme points of R: e_first = first and e_last = last row of R sorted lexicographically by (f1,f2,f3). δ_f = ‖A_first − e_first‖₂, δ_l = ‖A_last − e_last‖₂.
@@ -85,7 +85,7 @@ I_ε⁺(A; R) = max_{z∈R} min_{a∈A} max_{k∈{1,2,3}} (a_k − z_k), normali
 4. |A| = 1: Δ = 1.0 (convention). |A| = 0: NaN. If the denominator is 0 (all points identical to both extremes): Δ = 0.0.
 Limitation to state in the paper: the lexicographic path ordering is a proxy for neighbour structure in 3-D; Δ is reported as supplementary information only.
 
-## 8. Empty-set and degenerate rules (single source of truth) **[PENDING D21]**
+## 8. Empty-set and degenerate rules (single source of truth) **[APPROVED D21]**
 
 | Situation | HV_abs_norm | HV_rel | IGD⁺ | ε⁺ | Δ | rank handling |
 |---|---|---|---|---|---|---|

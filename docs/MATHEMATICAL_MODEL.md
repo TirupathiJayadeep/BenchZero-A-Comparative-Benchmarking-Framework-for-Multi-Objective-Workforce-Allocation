@@ -1,6 +1,6 @@
 # MATHEMATICAL_MODEL.md
 
-> **Status (package v1.2):** content tagged **[PENDING Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
+> **Status (package v1.2):** content tagged **[APPROVED Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
 
 
 Single source of truth for every formula used by code, tests, metrics and the paper. If any other document disagrees with this one, **this document wins** (report the conflict; do not silently choose).
@@ -83,7 +83,7 @@ Worked examples (demand d = (1, 1) for two skills; values verified by an indepen
 | C, C′ and a worker (0, 0) | (1.2, 1.2) | **0** | adding a worker never increases f3 |
 | nobody | (0, 0) | **2** | whole demand missing |
 
-### 5.4 f4 — constraint violation, dimensionless **[PENDING D2 — replaces the paper's Eq. 5]**
+### 5.4 f4 — constraint violation, dimensionless **[APPROVED D2 — replaces the paper's Eq. 5]**
 Under-staffing:  U(X) = Σ_j max(0, r_j − Σ_i x_ij) / r_j
 Overflow:        V(X) = Σ_i max(0, L_i(X) − c_i) / c_i
 f4(X) = U(X) + λ V(X),  λ = `lambda_penalty` = 1.0.
@@ -91,7 +91,7 @@ Defined only for structurally valid X (C2, C4 hold).
 
 **Lemma 1.** For structurally valid X and λ > 0: f4(X) = 0 ⇔ X ∈ 𝒳. (Each term is non-negative; f4 = 0 forces U = 0 ⇔ C3 and V = 0 ⇔ C1.) Numerically, X is **feasible iff f4(X) ≤ `feas_tol`**.
 
-## 6. Pareto space **[PENDING D4 — the paper states four objectives]**
+## 6. Pareto space **[APPROVED D4 — the paper states four objectives]**
 
 The optimization/indicator objective vector is **F(X) = (f1, f2, f3)** on feasible X. Over 𝒳, f4 ≡ 0, so adding f4 as a coordinate would not change dominance relations and would only add a constant coordinate. f4 is used (i) as the constraint-violation measure inside penalty-based solvers, (ii) to audit feasibility, (iii) to report the feasibility rate.
 
@@ -99,14 +99,14 @@ Dominance (all minimized): a ≺ b ⇔ a_k ≤ b_k ∀k and a_k < b_k for some k
 Pareto set of model M: P*(M) = {X ∈ 𝒳_M : no X' ∈ 𝒳_M with F(X') ≺ F(X)}.
 Infeasible solutions are **never** part of any front, reference front or indicator input.
 
-## 7. WAP statement **[PENDING D4]**
+## 7. WAP statement **[APPROVED D4]**
 min F(X) = (f1(X), f2(X), f3(X))  subject to C1–C4.
 
 ## 8. Exact formulations (what exact backends actually solve)
 
 Every exact result is **always rescored** with §5 on the original continuous instance. Guarantees refer to the solved model M, never to the rescored values.
 
-### 8.1 Model `milp_mad_proxy` (linear MILP; used by `milp_eps`) **[PENDING D3, D17, D18]**
+### 8.1 Model `milp_mad_proxy` (linear MILP; used by `milp_eps`) **[APPROVED D3, D17, D18]**
 
 Proxy for f2 (proposal D3): MAD(X) = (1/n) Σ_i |L_i − L̄|.
 **Proposition 1.** MAD ≤ f2 ≤ √n · MAD. (First: Cauchy–Schwarz/Jensen. Second: f2² = (1/n)Σ e_i² ≤ max|e_i| · MAD and max|e_i| ≤ Σ|e_i| = n·MAD.)
@@ -125,7 +125,7 @@ Objective (augmented ε-constraint, AUGMECON form), with ranges r₁, r₂, r₃
   min  (Σ_{i,j} ρ_i h_j x_ij)/r₁ − δ (s₂/r₂ + s₃/r₃),  δ = `eps_delta` = 1e-3.
 Correctness: for fixed x, taking d⁺ = max(e,0), d⁻ = max(−e,0), z = max(0, d − supply) is feasible and minimal; M5/M6 therefore hold for x iff MAD(x) ≤ ε₂ and f3(x) ≤ ε₃ (slacks absorb the difference).
 
-### 8.2 Model `cp_true_std_quantized` (integer CP; used by `cp_lex`) **[PENDING D3, D17]**
+### 8.2 Model `cp_true_std_quantized` (integer CP; used by `cp_lex`) **[APPROVED D3, D17]**
 
 Quantization (all rounding rules are **safe**: quantized-feasible ⇒ original-feasible):
 
@@ -148,7 +148,7 @@ Integer objectives:
 - f3' = Σ_{j,k} z'_jk.
 Domains must be given tight upper bounds: L'_i ≤ c'_i; Σ L' ≤ Σ c'; V' ≤ n · Σ_i c'_i².
 
-### 8.3 ε-constraint payoff table and grid (for `milp_eps`) **[PENDING D4, D17]**
+### 8.3 ε-constraint payoff table and grid (for `milp_eps`) **[APPROVED D4, D17]**
 
 Payoff solves: for k ∈ {1,2,3} solve min objective k alone (f2 ↦ MAD proxy) over the feasible set. Row k = (f1, MAD, f3) of the optimal solution (evaluated on the proxy model). ideal_k = payoff[k][k]; nadir_k = max_r payoff[r][k]; range r_k = nadir_k − ideal_k; **if r_k < 1e-9 set r_k = 1.0 and use a single grid value ε = ideal_k**.
 Grid: g = `eps_grid_size` = 7; ε_k(t) = ideal_k + (t/(g−1))·(nadir_k − ideal_k), t = 0..g−1, for k ∈ {2,3} ⇒ g² = 49 subproblems (f4 is not gridded because it is identically 0 on 𝒳).
@@ -172,7 +172,7 @@ The construction is polynomial. ∎
 
 Consequence: computing the Pareto set is NP-hard. Do **not** claim "exponentially many Pareto points" without a cited result.
 
-## 10. Numerical conventions (the feasibility tolerance is part of **[PENDING D2]**)
+## 10. Numerical conventions (the feasibility tolerance is part of **[APPROVED D2]**)
 
 | Item | Rule |
 |---|---|

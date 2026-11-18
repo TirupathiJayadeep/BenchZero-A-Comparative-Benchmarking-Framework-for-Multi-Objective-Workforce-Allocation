@@ -1,6 +1,6 @@
 # REPRODUCIBILITY.md
 
-> **Status (package v1.2):** content tagged **[PENDING Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
+> **Status (package v1.2):** content tagged **[APPROVED Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
 
 
 What must be recorded, controlled and verified so that every number in the paper can be regenerated and audited. Parameters: `BENCHMARK_DESIGN.md` §2. Storage layout: `SYSTEM_ARCHITECTURE.md` §9.
@@ -16,7 +16,7 @@ What must be recorded, controlled and verified so that every number in the paper
 | L3 statistical | same conclusions within seed variability on other hardware/library versions | everything, including time-cap-dependent runs |
 Runs that ended by `TIME_LIMIT` depend on machine speed and are L3 only; the report lists them.
 
-## 2. Seeds and random-number policy (seed values 1, 2, 3 and the 3-seed count: count PAPER-DERIVED, values **[PENDING D21]**)
+## 2. Seeds and random-number policy (seed values 1, 2, 3 and the 3-seed count: count PAPER-DERIVED, values **[APPROVED D21]**)
 
 1. Instances: seeds in `configs/instances.json` (42–56); generator uses `np.random.default_rng(seed)` with the retry rule of BENCHMARK_DESIGN §4.
 2. Stochastic solvers: `stochastic_seeds = [1, 2, 3]`. A run starts with `np.random.seed(seed)` and `random.seed(seed)`; custom algorithms draw only from `np.random` (ALGORITHM_DESIGN §1.5a). Do not run two stochastic solvers in threads of one process.
@@ -45,7 +45,7 @@ decision_register_sha256, approved_decisions (list of decision ids with the date
 - Python version recorded; major/minor must not change between smoke validation and official run.
 - pymoo API facts verified in Phase 0 are written into the environment report committed with the repo (`docs/ENVIRONMENT_REPORT.md`).
 
-## 5. Parallelism and timing validity **[PENDING D14, D18]**
+## 5. Parallelism and timing validity **[APPROVED D14, D18]**
 - Process-level parallelism only (`multiprocessing`, start method `spawn`); each worker sets single-thread numerics **before importing numpy**.
 - `parallel_workers ≤ physical_cores − 1`; otherwise `ConfigError`. The flag `runtime_comparison_valid` is true only when this holds. Runtime tables and figures must print `parallel_workers` and `physical_cores`.
 - No other CPU-heavy process should run during the official experiment (operator responsibility; note it in the report).

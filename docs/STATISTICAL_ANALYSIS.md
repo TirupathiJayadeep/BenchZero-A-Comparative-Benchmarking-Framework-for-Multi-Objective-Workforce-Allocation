@@ -1,6 +1,6 @@
 # STATISTICAL_ANALYSIS.md
 
-> **Status (package v1.2):** content tagged **[PENDING Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
+> **Status (package v1.2):** content tagged **[APPROVED Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
 
 
 Exact calculations, assumptions, sensitivity analyses, output formats and validation tests for `benchzero/stats/`. Metric definitions: `PARETO_METRICS.md`. Table schemas: `BENCHMARK_DESIGN.md` §9. Decision D12 applies. Everything here is computed **from stored runs only**; no number is typed by hand.
@@ -17,7 +17,7 @@ Exact calculations, assumptions, sensitivity analyses, output formats and valida
 
 `metrics_by_instance_solver.csv` pivoted to a matrix `H` of shape (N, k): rows = instances in the order of `configs/instances.json`, columns = solvers in `SOLVER_KEYS` order, entries `hv_rel` (seed mean). Validation (`StatsError` otherwise): no NaN, 0 ≤ entry ≤ 1 + 1e-9, exactly N·k cells, N ≥ 2, k ≥ 2.
 
-## 3. Ranking (`stats/ranking.py`) **[paper: ranks by HV, worst rank for unfinished exact runs; N = 15 and the not-run/time-limited handling are PENDING D12]**
+## 3. Ranking (`stats/ranking.py`) **[paper: ranks by HV, worst rank for unfinished exact runs; N = 15 and the not-run/time-limited handling are APPROVED D12]**
 
 For each row i: `vals = np.round(H[i], 12)`; `rank_i = scipy.stats.rankdata(-vals, method="average")` (rank 1 = largest HV; ties share the average rank).
 Mean rank R_j = (1/N) Σ_i rank_ij.
@@ -27,7 +27,7 @@ Mean rank R_j = (1/N) Σ_i rank_ij.
 3. Every row of ranks sums to k(k+1)/2.
 (These three checks would have rejected the mean-rank table printed in the draft paper: its eight values sum to 34.4 instead of 36.)
 
-## 4. Friedman test (`stats/friedman.py`) **[test is PAPER-DERIVED (Eq. 13); tie correction and Iman–Davenport are PENDING D19]**
+## 4. Friedman test (`stats/friedman.py`) **[test is PAPER-DERIVED (Eq. 13); tie correction and Iman–Davenport are APPROVED D19]**
 
 H0: all k solvers have the same distribution of `hv_rel` across instances (equal expected rank). H1: at least one differs.
 Statistic with tie correction:
@@ -40,7 +40,7 @@ Cross-check (test and runtime assertion): `scipy.stats.friedmanchisquare(*column
 Supplementary Iman–Davenport: F_F = (N−1)·χ²_F / (N(k−1) − χ²_F), df₁ = k−1, df₂ = (k−1)(N−1), p = `scipy.stats.f.sf`. If the denominator ≤ 0 → NaN.
 Report p exactly in scientific notation (`{:.3e}`); if p < 1e-16 print `< 1e-16`. Never write "p = 0" or "p ≈ 0".
 
-## 5. Nemenyi post-hoc (`stats/nemenyi.py`) **[CD is PAPER-DERIVED (Eq. 14); pairwise p-values are PENDING D19]**
+## 5. Nemenyi post-hoc (`stats/nemenyi.py`) **[CD is PAPER-DERIVED (Eq. 14); pairwise p-values are APPROVED D19]**
 
 SE = sqrt( k(k+1) / (6N) ).
 q_range = `scipy.stats.studentized_range.ppf(1 − α, k, np.inf)`; Demšar's critical value q_α = q_range / √2.
@@ -48,7 +48,7 @@ q_range = `scipy.stats.studentized_range.ppf(1 − α, k, np.inf)`; Demšar's cr
 Pairwise p-value: p_ab = `studentized_range.sf( √2 · |R_a − R_b| / SE, k, np.inf )` (equals α exactly when |ΔR| = CD). Output the full k×k matrix of |ΔR| and p.
 Interpretation rule: pairwise statements are made **only if** the Friedman test rejects at α; otherwise the report prints "Friedman test not significant; no post-hoc conclusions". Groups for the CD diagram: maximal sets of solvers (sorted by rank) whose rank span ≤ CD.
 
-## 6. Sensitivity analyses (proposed; reported next to the main result once approved) **[PENDING D12, D19]**
+## 6. Sensitivity analyses (proposed; reported next to the main result once approved) **[APPROVED D12, D19]**
 
 | ID | Description | Data |
 |---|---|---|
@@ -57,10 +57,10 @@ Interpretation rule: pairwise statements are made **only if** the Friedman test 
 | S3 descriptive by regime | per regime × solver: mean, median, std, min, max of `hv_rel` (seed means) and of `runtime_wall_s`; feasibility rate; for exact solvers the count of points per `PointStatus` | descriptive only |
 The report must state whether S1/S2 agree with the main ranking (same ordering of the top group) — as a factual comparison of numbers, without adding claims.
 
-## 7. Supplementary indicator tests **[PENDING D19]**
+## 7. Supplementary indicator tests **[APPROVED D19]**
 Repeat §3–§5 for `igd_plus` and `eps_plus` (lower = better ⇒ rank by `+vals`; NaN placed last, ties averaged), labelled **supplementary**. They are not used for headline claims. The NaN cells come from empty fronts (PARETO_METRICS §8).
 
-## 8. Output files (`results/<run>/stats/`) **[PENDING D19 for every file beyond rank matrix, mean ranks, Friedman and Nemenyi CD]**
+## 8. Output files (`results/<run>/stats/`) **[APPROVED D19 for every file beyond rank matrix, mean ranks, Friedman and Nemenyi CD]**
 
 | File | Content |
 |---|---|

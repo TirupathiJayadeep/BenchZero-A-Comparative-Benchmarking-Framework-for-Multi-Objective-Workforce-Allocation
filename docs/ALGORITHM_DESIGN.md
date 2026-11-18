@@ -1,6 +1,6 @@
 # ALGORITHM_DESIGN.md
 
-> **Status (package v1.2):** content tagged **[PENDING Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
+> **Status (package v1.2):** content tagged **[APPROVED Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
 
 
 Complete design of all eight solvers and their shared components. Formulas: `MATHEMATICAL_MODEL.md` (MM). Parameter values: `BENCHMARK_DESIGN.md` §2 (named `like_this`). Interfaces: `SYSTEM_ARCHITECTURE.md` (SA) §4–5.
@@ -22,7 +22,7 @@ Complete design of all eight solvers and their shared components. Formulas: `MAT
 
 ## 1. Shared components
 
-### 1.1 Decoding and repair (`solvers/meta/common.py`, `decode_population`) **[PENDING D16]**
+### 1.1 Decoding and repair (`solvers/meta/common.py`, `decode_population`) **[APPROVED D16]**
 Genotype x ∈ [0,1]^{n·m}, index i·m + j ↔ x_ij.
 ```
 decode(x_row):                              # returns bool (n,m)
@@ -37,10 +37,10 @@ decode(x_row):                              # returns bool (n,m)
 Staffing (C3) is **not** repaired; it is handled by constraint handling (§1.2). The "drop shortest task first" rule is inherited from the old SPEC (documented, not tuned).
 `decode_population(x)` maps (P, n·m) → (P, n, m).
 
-### 1.2 Constraint handling (identical for all four metaheuristics) **[PENDING D2, D16]**
+### 1.2 Constraint handling (identical for all four metaheuristics) **[APPROVED D2, D16]**
 `evaluate_batch` gives [f1,f2,f3,f4]. Constraint value G = f4 − `feas_tol`; CV = max(G, 0). **Feasibility-first rule** (Deb 2002): feasible beats infeasible; two infeasible solutions: smaller CV wins; two feasible solutions: Pareto/scalar comparison of (f1,f2,f3). NSGA-II/III obtain this from pymoo through `out["G"] = G`; MOEA/D and SA-GA implement `better(child, current)` in `common.py` (see §5.5/5.6).
 
-### 1.3 Running normalizer (`RunningNormalizer`, used by MOEA/D and SA-GA only) **[PENDING D16]**
+### 1.3 Running normalizer (`RunningNormalizer`, used by MOEA/D and SA-GA only) **[APPROVED D16]**
 State: `ideal` (3,), `nadir` (3,).
 ```
 update_ideal(F3_rows):  ideal = elementwise_min(ideal, F3_rows.min(axis=0))     # called for every evaluated child (feasible or not, until a feasible exists; afterwards feasible rows only)
@@ -52,17 +52,17 @@ tcheby(f3vec, w) = max_k  w_k * (f3vec_k − ideal_k) / scale_k
 ```
 Weights with zero components are replaced by `1e-6` for scalarization only (neighbour distances use the original weights).
 
-### 1.4 Reference directions **[PENDING D16; 28 vectors presuppose three objectives, D4]**
+### 1.4 Reference directions **[APPROVED D16; 28 vectors presuppose three objectives, D4]**
 `pymoo.util.ref_dirs.get_reference_directions("das-dennis", 3, n_partitions=das_dennis_partitions)` → C(p+2, 2) = 28 vectors for p = 6. Order as returned by pymoo (deterministic).
 
-### 1.5 Operators **[PENDING D16]**
+### 1.5 Operators **[APPROVED D16]**
 Use pymoo operators in **all** metaheuristics (also in custom ones) so that variation is identical:
 `SBX(prob=sbx_pc, eta=sbx_eta)` (per-variable exchange prob. 0.5 = pymoo default), `PolynomialMutation(prob=1.0, prob_var=1/L, eta=pm_eta)`, `FloatRandomSampling()`, bounds [0,1]. Custom algorithms call the operators' `do(problem, population, parents=...)` on `pymoo.core.population.Population` objects. The pymoo API differs across versions (0.6.2 operators take a `random_state` argument); the implementer must read the installed version's signatures, record the version in the manifest, and satisfy TESTING §4.3.
 
 ### 1.5a Seeding
 Every stochastic run starts with `np.random.seed(seed)` and `random.seed(seed)` (pymoo's `minimize(seed=seed)` does this for NSGA-II/III; custom algorithms do it explicitly). Custom code draws only from `np.random`. Runs must therefore execute in **separate processes or strictly sequentially**, never in threads of one process.
 
-### 1.6 Archive (`pareto/archive.py`) **[PENDING D10]**
+### 1.6 Archive (`pareto/archive.py`) **[APPROVED D10]**
 Stores feasible non-dominated points with payload (bit-packed X).
 ```
 Archive.update(F3_new (k,3), payload_new (k,bytes)):
@@ -72,13 +72,13 @@ Archive.update(F3_new (k,3), payload_new (k,bytes)):
 ```
 No capacity cap (the front size of a 3-objective problem with 30,000 evaluations is bounded by the number of evaluations; memory per member = ceil(n·m/8) bytes + 24 bytes).
 
-## 2. Common conventions for all solvers **[budgets PENDING D5, D6; conventions PENDING D21]**
+## 2. Common conventions for all solvers **[budgets APPROVED D5, D6; conventions APPROVED D21]**
 - Inputs: `WAPInstance`, `budget_s` (seconds), `seed` (None for deterministic solvers).
 - Output: `RawSolve` (SA §5) → `SolverAdapter.run` rescoring.
 - Budgets: heuristics ignore `budget_s` but record runtime; metaheuristics obey `meta_max_evaluations` **and** `budget_s`; exact solvers obey `budget_s` as the shared budget (D5).
 - Never relax constraints, never drop instance data, never use solver-internal objective values.
 
-## 3. Greedy-Cost (`greedy_cost`) **[PENDING D16 — inherited from the existing code; paper gives only "cheapest-feasible-worker-first"]**
+## 3. Greedy-Cost (`greedy_cost`) **[APPROVED D16 — inherited from the existing code; paper gives only "cheapest-feasible-worker-first"]**
 Purpose: cheapest-feasible-worker-first constructive heuristic. Deterministic. Ignores skills by design (paper: "cheapest-feasible-worker-first").
 ```
 X = zeros(n,m) bool; rem = capacity.copy()
@@ -93,7 +93,7 @@ return X
 Rules: `rem[i] >= h[j] − 1e-12`. If any task receives fewer than r_j workers the result is returned **as is**; the adapter marks it infeasible (f4 > feas_tol); status = COMPLETED; `metadata["understaffed_tasks"] = [j…]`. Evaluations = 1. Complexity O(m·n log n).
 Tests: T0 hand trace; determinism; under-staffing flagged on a purpose-built infeasible-for-greedy instance; result feasible on all 15 benchmark instances is **not asserted** (report only).
 
-## 4. List-Balance (`list_balance`) **[PENDING D16 — paper gives only "priority-rule list scheduling minimizing running workload variance"]**
+## 4. List-Balance (`list_balance`) **[APPROVED D16 — paper gives only "priority-rule list scheduling minimizing running workload variance"]**
 Purpose: priority-rule list scheduling that minimizes the running workload variance. Deterministic.
 Key fact: adding duration h to worker i changes Σ L² by 2·L_i·h + h², and the mean changes identically for every i; therefore the worker that minimizes the resulting variance is the **currently least-loaded eligible worker**.
 ```
@@ -110,7 +110,7 @@ return X
 Same under-staffing handling and metadata as Greedy-Cost. Complexity O(Σ r_j · n).
 Tests: T0 hand trace; property test "after each assignment the chosen worker has minimal load among eligible"; determinism.
 
-## 5. Metaheuristics **[PENDING D6, D10, D13, D16]**
+## 5. Metaheuristics **[APPROVED D6, D10, D13, D16]**
 
 ### 5.1 Common run protocol (all four)
 Parameters: `meta_population`, `meta_max_evaluations` = E, `budget_s` = `meta_budget_seconds`, operators §1.5.
@@ -122,15 +122,15 @@ Parameters: `meta_population`, `meta_max_evaluations` = E, `budget_s` = `meta_bu
 ### 5.2 Archive collection
 Every population evaluated (initial, every generation) is scanned: feasible members (CV = 0) are passed to `Archive.update(F3, packbits(X))`. Final answer = archive contents (D10).
 
-### 5.3 NSGA-II (`nsga2`) **[PENDING D6, D10, D16]**
+### 5.3 NSGA-II (`nsga2`) **[APPROVED D6, D10, D16]**
 pymoo `NSGA2(pop_size=meta_population, sampling=FloatRandomSampling(), crossover=SBX(...), mutation=PolynomialMutation(...), eliminate_duplicates=True)`; `minimize(problem, algorithm, termination, seed=seed, verbose=False, callback=ArchiveCallback)`.
 Termination: `TerminationCollection(MaximumFunctionCallTermination(E), TimeBasedTermination(budget_s))` (import paths `pymoo.termination.max_eval`, `pymoo.termination.max_time`, `pymoo.termination.collection` in 0.6.x). If a class is missing in the installed version, use `get_termination("n_eval", E)` plus a `Callback` that sets `algorithm.termination.force_termination = True` when the time cap is hit. Either way TESTING §4.4 (exact evaluation count) must pass. With pop 100, E = 30,000 ⇒ 1 initial + 299 offspring generations.
 `ArchiveCallback.notify(algorithm)`: feasible members of `algorithm.pop` (CV = 0) → decode `pop.get("X")` → archive update.
 
-### 5.4 NSGA-III (`nsga3`) **[PENDING D6, D10, D16]**
+### 5.4 NSGA-III (`nsga3`) **[APPROVED D6, D10, D16]**
 Identical to §5.3 with `NSGA3(ref_dirs=§1.4, pop_size=meta_population, …)`. Population 100 ≥ 28 reference directions. Same termination, callback, archive.
 
-### 5.5 MOEA/D (`moead`) — custom, Tchebycheff decomposition **[PENDING D6, D13, D16; Tchebycheff is paper-derived (Table 2)]**
+### 5.5 MOEA/D (`moead`) — custom, Tchebycheff decomposition **[APPROVED D6, D13, D16; Tchebycheff is paper-derived (Table 2)]**
 Parameters: N = number of reference directions (28), T = `moead_neighbours` = 15, δ = `moead_prob_neighbor_mating` = 0.9, n_r = `moead_nr` = 2.
 ```
 W = das_dennis(3, p)                         # (N,3)
@@ -159,7 +159,7 @@ better(c, cur, w):
 ```
 Evaluation count is exactly E (the stop check precedes every child). With N = 28 and E = 30,000 the algorithm performs 1,070 full sweeps plus 12 further children. Status/guarantee as §5.1. Reason for a custom implementation: constraint handling and exact evaluation accounting must match the other three algorithms.
 
-### 5.6 SA-GA hybrid (`saga`) — custom **[PENDING D13, D16; paper gives only "genetic operators with simulated-annealing acceptance"]**
+### 5.6 SA-GA hybrid (`saga`) — custom **[APPROVED D13, D16; paper gives only "genetic operators with simulated-annealing acceptance"]**
 Population P = `meta_population` = 100, one Das-Dennis weight per individual cyclically (`w_i = W[i mod 28]`), temperature T_g = `saga_T0` · `saga_alpha`^g (g = generation index, T_0 = 0.1 acts on the normalized scalar scale of §1.3), generation = sweep over the population.
 ```
 pop_x = random sampling; decode; evaluate (P evaluations); normalizer init; archive init
@@ -187,7 +187,7 @@ E = 30,000 ⇒ 1 initial + 299 full generations. When T underflows to 0 (T < 1e-
 - `seed is None` → `ConfigError`.
 - Time cap smaller than needed for the initial population: stop after the initial population is evaluated (never mid-batch) and report TIME_LIMIT.
 
-## 6. MILP + augmented ε-constraint (`milp_eps`) — exact family, model `milp_mad_proxy` **[PENDING D3, D4, D5, D17, D18; the augmented ε-constraint mechanism is paper-derived]** (the f3 rows follow the approved D1)
+## 6. MILP + augmented ε-constraint (`milp_eps`) — exact family, model `milp_mad_proxy` **[APPROVED D3, D4, D5, D17, D18; the augmented ε-constraint mechanism is paper-derived]** (the f3 rows follow the approved D1)
 
 Backend: `scipy.optimize.milp` (HiGHS). Verified in scipy 1.18.1: options available are `disp, node_limit, presolve, time_limit, mip_rel_gap`; result exposes `status, success, x, fun, mip_node_count, mip_dual_bound, mip_gap`. **There is no thread-count option**; HiGHS may use several threads. Record `os.cpu_count()` in the manifest and state this in REPRODUCIBILITY.
 
@@ -233,7 +233,7 @@ Claims: a point with status OPTIMAL is optimal for the **augmented ε-problem on
 Edge cases: duplicate points across ε; infeasible ε-points (expected near the corners); `range_k < 1e-9`; n·m up to 8,000 binaries on medium instances (run only on small and medium: `exact_on_large = false` ⇒ RunStatus NOT_RUN on large, written by the runner without calling the solver).
 Tests: T0 and a 4×3 random instance compared with brute force on the proxy objectives (MM §8.1): every OPTIMAL point must be non-dominated w.r.t. all brute-force proxy vectors; model-correctness test (M3/M4 reproduce MAD and f3 for random X).
 
-## 7. CP model with lexicographic ordering (`cp_lex`) — exact family, model `cp_true_std_quantized` **[mechanism PAPER-DERIVED (D11); everything else PENDING D3, D4, D5, D17]** (the f3 rows follow the approved D1)
+## 7. CP model with lexicographic ordering (`cp_lex`) — exact family, model `cp_true_std_quantized` **[mechanism PAPER-DERIVED (D11); everything else APPROVED D3, D4, D5, D17]** (the f3 rows follow the approved D1)
 
 Backend: OR-Tools CP-SAT (`ortools.sat.python.cp_model`). Parameters: `cp_workers` (default 1, for determinism), `random_seed = 0` fixed, `max_time_in_seconds` per stage.
 
@@ -247,7 +247,7 @@ Backend: OR-Tools CP-SAT (`ortools.sat.python.cp_model`). Parameters: `cp_worker
 - Objective expressions: F1' = Σ ρ'_i h'_j x_ij; V (for f2); F3' = Σ z.
 Domains must be tight (see MM §8.2); int64 overflow check: assert `n·Σ c'_i² < 2^62` else raise `SolverError("quantized variance overflow")`.
 
-### 7.2 Procedure **[PENDING D17; lexicographic mechanism paper-derived, D11]**
+### 7.2 Procedure **[APPROVED D17; lexicographic mechanism paper-derived, D11]**
 ```
 orders = all 6 permutations of (F1, V, F3)
 stages = 6 * 3 = 18 ;   remaining = budget_s

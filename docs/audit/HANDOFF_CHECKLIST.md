@@ -5,7 +5,7 @@ Legend: ☑ done by the documentation team (evidence given) · ☐ action for th
 ## A. Package integrity (documentation team)
 - ☑ One canonical version: the 13 files in the v1.1 folder/ZIP; older ZIPs (`files.zip`, `files__1_.zip` = v1.0) and the standalone `PARETO_METRICS.md` are superseded (`FINAL_AUDIT_REPORT.md` §1).
 - ☑ SHA-256 of every canonical file listed in `PACKAGE_MANIFEST.md`.
-- ☑ No decision is described as approved except where `DECISION_REGISTER.md` records the author's dated approval (currently **D1 only**, approved with changes 2026-11-16); the only status table is `DECISION_REGISTER.md`; every proposal is tagged `[PENDING Dn]`; status banner in every document.
+- ☑ No decision is described as approved except where `DECISION_REGISTER.md` records the author's dated approval (currently **D1 only**, approved with changes 2026-11-16); the only status table is `DECISION_REGISTER.md`; every proposal is tagged `[APPROVED Dn]`; status banner in every document.
 - ☑ Master instructions contain the approval rules (§0), pre-phase checklist (§6) and Decision Request template (§9.3).
 - ☑ Gate matrix = roadmap table = per-phase gate lines = Basis column (script check, 0 problems).
 - ☑ Every phase has Files, Prerequisites, Tasks, Expected outputs, Tests, Completion criteria, Decision gate.

@@ -2,7 +2,7 @@
 
 **Project:** BenchZero — comparative benchmarking framework for multi-objective workforce allocation
 **Package version of this blueprint:** 1.2 (D1 approved with changes)
-**Approval status:** decisions D1–D21 are tracked **only** in `DECISION_REGISTER.md`; at the time of this version **only D1 is APPROVED (with changes, 2026-11-16)**; D8, D11-mechanism and D15 are PAPER-DERIVED; the other 17 are PENDING. Text tagged `[PENDING Dn]` anywhere in this package is a proposal, not an instruction.
+**Approval status:** decisions D1–D21 are tracked **only** in `DECISION_REGISTER.md`; at the time of this version **only D1 is APPROVED (with changes, 2026-11-16)**; D8, D11-mechanism and D15 are PAPER-DERIVED; the other 17 are PENDING. Text tagged `[APPROVED Dn]` anywhere in this package is a proposal, not an instruction.
 **Audience:** the implementing agent (Antigravity) and the project author
 **Read order position:** 3 of 13 (after `ANTIGRAVITY_MASTER_INSTRUCTIONS.md` and `DECISION_REGISTER.md`)
 
@@ -33,14 +33,14 @@ Instance generator, mathematical model, 8 solvers, 4 indicators, benchmark runne
 
 1. `BenchZero.docx` (final research paper) — authoritative for objectives, problem statement, solver portfolio, indicators, statistical method, experimental design.
 2. `DECISION_REGISTER.md` — the **only** place where the status of a decision is recorded. Where the paper is ambiguous, internally inconsistent or mathematically incorrect, a documented proposal becomes binding **only after** the author records APPROVED there.
-3. The other documents of this package — authoritative for implementation **of paper-derived and APPROVED items only**. Anything tagged `[PENDING Dn]` is a proposal.
+3. The other documents of this package — authoritative for implementation **of paper-derived and APPROVED items only**. Anything tagged `[APPROVED Dn]` is a proposal.
 4. Existing code under `benchzero/` and `docs/SPEC.md` — **reference only**. Where they disagree with this package, this package wins (once the relevant decisions are approved). `docs/SPEC.md` is to be replaced by this package (Phase 0A).
 
 The implementing agent must **never edit `BenchZero.docx`** and must **never copy numbers from the paper into code, tests or reports**. All result numbers come from executed runs.
 
 ## 3. Required solver portfolio (from the paper)
 
-| Key | Display name | Family | Guarantee statement (allowed wording; exact rows are **[PENDING D3]** proposals) |
+| Key | Display name | Family | Guarantee statement (allowed wording; exact rows are **[APPROVED D3]** proposals) |
 |---|---|---|---|
 | `milp_eps` | MILP+ε-con. | exact | Per-point optimality **for the MAD-proxy model only** (D3) |
 | `cp_lex` | CP model | exact | Per-point lexicographic optimality **for the quantized true-std model** (D3, D11) |
@@ -55,7 +55,7 @@ The implementing agent must **never edit `BenchZero.docx`** and must **never cop
 
 The register lives in **`DECISION_REGISTER.md`** (single source of truth; 21 decisions D1–D21; statuses PAPER-DERIVED / PENDING AUTHOR APPROVAL / APPROVED / REJECTED; gate matrix per phase; author's Approval Record). This document does **not** restate decision statuses, to avoid two competing tables. Approved so far: **D1** (f3 as the aggregate team skill-capacity shortfall, with the author's clarification that s_ik are additive capacities and not proficiency percentages). Still pending: objective definition f4 (D2), exact-solver handling of f2 (D3), three-dimensional Pareto space (D4), exact and metaheuristic budgets (D5, D6), indicator normalization (D7), spread (D9), archives (D10), ranking convention (D12), custom MOEA/D and SA-GA (D13), parallel policy (D14), algorithm/operator details (D16), exact-solver details (D17), MILP backend (D18), statistics/reporting additions (D19), instance suite (D20), run-protocol conventions (D21).
 
-## 5. Claims policy (binding for all generated text, tables, figure captions; wording for exact solvers is **[PENDING D3]**)
+## 5. Claims policy (binding for all generated text, tables, figure captions; wording for exact solvers is **[APPROVED D3]**)
 
 **Allowed**
 - "Solver X attained mean relative HV of … over … instances (seeds …)" — numbers copied from stored result files.
@@ -70,7 +70,7 @@ The register lives in **`DECISION_REGISTER.md`** (single source of truth; 21 dec
 - Reporting a p-value as "0" or "≈ 0"; always print the computed value (scientific notation) or "< 1e-16" if below machine precision.
 - Any number in text that is not produced by `benchzero report` from stored runs.
 
-### 5.1 Guarantee-text templates (used by `guarantee_text(result)`; **[PENDING D3, D21]**)
+### 5.1 Guarantee-text templates (used by `guarantee_text(result)`; **[APPROVED D3, D21]**)
 Exact point, status OPTIMAL: `"point {point_id}: proven optimal for model {model} (relative gap ≤ {gap_tol}); not a statement about the original problem"`.
 Exact point, status FEASIBLE: `"point {point_id}: feasible for model {model}; optimality not proven (gap {gap})"`.
 Exact point, any other status: `"point {point_id}: no solution ({status})"`.

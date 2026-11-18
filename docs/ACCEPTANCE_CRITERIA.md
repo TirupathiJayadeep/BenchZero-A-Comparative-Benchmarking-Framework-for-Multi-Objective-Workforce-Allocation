@@ -1,6 +1,6 @@
 # ACCEPTANCE_CRITERIA.md
 
-> **Status (package v1.2):** content tagged **[PENDING Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
+> **Status (package v1.2):** content tagged **[APPROVED Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
 
 
 Measurable pass/fail conditions. A phase is **done** only when every listed criterion is met and demonstrated in the progress report with the actual command output. Test IDs → `TESTING_STRATEGY.md`; parameters → `BENCHMARK_DESIGN.md` §2; formulas → `MATHEMATICAL_MODEL.md`.

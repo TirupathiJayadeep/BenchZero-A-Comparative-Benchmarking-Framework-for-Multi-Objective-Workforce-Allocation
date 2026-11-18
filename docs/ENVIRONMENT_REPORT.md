@@ -1,5 +1,7 @@
 # Environment Report — Phase 0A
 
+> **Status (package v1.2):** Environment report confirming facts F1–F7.
+
 **Date:** 2026-11-18  
 **Python:** 3.13.5 (C:\Users\admin\AppData\Local\Programs\Python\Python313\python.exe)  
 **OS:** Windows

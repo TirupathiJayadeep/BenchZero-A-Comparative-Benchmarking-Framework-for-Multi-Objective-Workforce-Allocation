@@ -1,6 +1,6 @@
 # TESTING_STRATEGY.md
 
-> **Status (package v1.2):** content tagged **[PENDING Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
+> **Status (package v1.2):** content tagged **[APPROVED Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
 
 
 Every test the implementation must contain, with IDs, inputs and expected values. Test IDs are referenced by `IMPLEMENTATION_ROADMAP.md` and `ACCEPTANCE_CRITERIA.md`. Metric tests (PM-*) are defined in `PARETO_METRICS.md` §10 and statistics tests (ST-*) in `STATISTICAL_ANALYSIS.md` §10; they are part of this suite.

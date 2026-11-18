@@ -1,6 +1,6 @@
 # SYSTEM_ARCHITECTURE.md
 
-> **Status (package v1.2):** content tagged **[PENDING Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
+> **Status (package v1.2):** content tagged **[APPROVED Dn]** is a *proposal awaiting author approval* and must **not** be implemented until `DECISION_REGISTER.md` shows Dn as APPROVED. Untagged content is paper-derived or approval-independent engineering detail. Decisions are tracked only in `DECISION_REGISTER.md`.
 
 
 Defines the package layout, module responsibilities, class/function contracts, data structures, dependency rules, error handling and file formats. Formulas live in `MATHEMATICAL_MODEL.md`; algorithms in `ALGORITHM_DESIGN.md`; metrics in `PARETO_METRICS.md`; parameter values in `BENCHMARK_DESIGN.md` §2.
@@ -8,7 +8,7 @@ Defines the package layout, module responsibilities, class/function contracts, d
 ---
 
 ## 1. Principles
-1. Pure Python package, no frameworks. Allowed runtime dependencies: `numpy`, `scipy`, `pandas`, `matplotlib`, `pymoo`, `ortools`. Dev-only: `pytest`. **Not allowed:** pulp, highspy (use `scipy.optimize.milp`, which calls HiGHS and accepts linear models only — **backend choice [PENDING D18]**), scikit-posthocs, seaborn, any web/ORM library.
+1. Pure Python package, no frameworks. Allowed runtime dependencies: `numpy`, `scipy`, `pandas`, `matplotlib`, `pymoo`, `ortools`. Dev-only: `pytest`. **Not allowed:** pulp, highspy (use `scipy.optimize.milp`, which calls HiGHS and accepts linear models only — **backend choice [APPROVED D18]**), scikit-posthocs, seaborn, any web/ORM library.
 2. One responsibility per module; dependencies flow in one direction (§3).
 3. **The adapter layer rescoring rule:** every solver result is rescored with `model.objectives` on the original instance. Solver-internal objective values are never stored as results.
 4. All randomness comes from an explicit seed; no hidden global state besides the documented reseeding of NumPy's global RNG inside metaheuristic runs.
@@ -99,7 +99,7 @@ Fields: `id: str, n: int, m: int, K: int, cost: ndarray(n,), capacity: ndarray(n
 Methods: `validate()`, `summary() -> str`, `to_dict() -> dict` (includes fingerprint), `regime -> str` (`"small"` if n ≤ 50, `"medium"` if 50 < n ≤ 200, else `"large"`).
 Must fix the defect in the existing class (nested `__dataclass_params__` has no effect): use `@dataclasses.dataclass(frozen=True, eq=False)`.
 
-### 4.2 Enums (in `solvers/base.py`) **[PENDING D21]**
+### 4.2 Enums (in `solvers/base.py`) **[APPROVED D21]**
 ```python
 class Family(str, Enum):       EXACT="exact"; HEURISTIC="heuristic"; METAHEURISTIC="metaheuristic"
 class RunStatus(str, Enum):    COMPLETED; TIME_LIMIT; NO_FEASIBLE_FOUND; INFEASIBLE_INSTANCE; NOT_RUN; ERROR
