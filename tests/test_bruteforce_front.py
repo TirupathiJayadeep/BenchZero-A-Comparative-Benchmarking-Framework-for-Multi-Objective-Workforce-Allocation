@@ -60,9 +60,11 @@ def test_bruteforce_enumeration_and_pareto(tiny_bruteforce_instance):
     feasible_solutions = []
     feasible_objectives = []
 
-    # Enumerate all 2^12 = 4096 assignments
+    # Enumerate all 2^12 = 4096 assignments (skip structurally invalid ones violating C2 availability)
     for bits in itertools.product([0, 1], repeat=n * m):
         X = np.array(bits, dtype=int).reshape((n, m))
+        if np.any(X[~inst.availability] > 0):
+            continue  # Availability violation (C2) is structural, not a candidate solution
         if is_feasible(inst, X):
             F = evaluate(inst, X)
             feasible_solutions.append(X)
