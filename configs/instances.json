@@ -1,0 +1,40 @@
+{
+  "instances": [
+    {"id": "S1", "n": 10,  "m": 3,  "K": 5, "sigma_skill": 0.3, "sigma_demand": 0.2, "rho_avail": 0.9, "seed": 42},
+    {"id": "S2", "n": 10,  "m": 5,  "K": 5, "sigma_skill": 0.6, "sigma_demand": 0.5, "rho_avail": 0.8, "seed": 43},
+    {"id": "S3", "n": 25,  "m": 8,  "K": 5, "sigma_skill": 0.3, "sigma_demand": 0.5, "rho_avail": 0.7, "seed": 44},
+    {"id": "S4", "n": 25,  "m": 12, "K": 5, "sigma_skill": 0.9, "sigma_demand": 0.8, "rho_avail": 0.6, "seed": 45},
+    {"id": "S5", "n": 50,  "m": 15, "K": 5, "sigma_skill": 0.6, "sigma_demand": 0.5, "rho_avail": 0.7, "seed": 46},
+
+    {"id": "M1", "n": 100, "m": 20, "K": 5, "sigma_skill": 0.3, "sigma_demand": 0.2, "rho_avail": 0.9, "seed": 47},
+    {"id": "M2", "n": 100, "m": 25, "K": 5, "sigma_skill": 0.6, "sigma_demand": 0.5, "rho_avail": 0.7, "seed": 48},
+    {"id": "M3", "n": 200, "m": 25, "K": 5, "sigma_skill": 0.9, "sigma_demand": 0.8, "rho_avail": 0.6, "seed": 49},
+    {"id": "M4", "n": 200, "m": 30, "K": 5, "sigma_skill": 0.6, "sigma_demand": 0.5, "rho_avail": 0.8, "seed": 50},
+    {"id": "M5", "n": 200, "m": 40, "K": 5, "sigma_skill": 0.3, "sigma_demand": 0.8, "rho_avail": 0.5, "seed": 51},
+
+    {"id": "L1", "n": 300, "m": 30, "K": 5, "sigma_skill": 0.6, "sigma_demand": 0.5, "rho_avail": 0.7, "seed": 52},
+    {"id": "L2", "n": 300, "m": 35, "K": 5, "sigma_skill": 0.9, "sigma_demand": 0.2, "rho_avail": 0.6, "seed": 53},
+    {"id": "L3", "n": 500, "m": 35, "K": 5, "sigma_skill": 0.3, "sigma_demand": 0.5, "rho_avail": 0.9, "seed": 54},
+    {"id": "L4", "n": 500, "m": 40, "K": 5, "sigma_skill": 0.6, "sigma_demand": 0.8, "rho_avail": 0.7, "seed": 55},
+    {"id": "L5", "n": 500, "m": 40, "K": 5, "sigma_skill": 0.9, "sigma_demand": 0.5, "rho_avail": 0.5, "seed": 56}
+  ],
+  "experiment": {
+    "meta_budget_seconds": 600,
+    "exact_budget_seconds": 3600,
+    "meta_population": 100,
+    "meta_generations": 300,
+    "sbx_pc": 0.9,
+    "sbx_eta": 15,
+    "pm_eta": 20,
+    "stochastic_seeds": [1, 2, 3],
+    "lambda_penalty": 10,
+    "epsilon_grid_size": 7,
+    "epsilon_delta": 0.001,
+    "hv_ref_offset": 1.1,
+    "moead_neighbours": 15,
+    "saga_T0_factor": 0.1,
+    "saga_alpha": 0.95,
+    "exact_on_large": false,
+    "parallel_workers": 16
+  }
+}
