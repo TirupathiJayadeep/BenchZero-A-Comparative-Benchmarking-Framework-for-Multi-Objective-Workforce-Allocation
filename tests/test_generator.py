@@ -1,14 +1,19 @@
-"""Unit tests for the WAP instance generator and the 15 benchmark instances."""
+"""Unit tests for the WAP instance generator (U-04, U-05, U-07)."""
 
+import json
+import pathlib
 import pytest
 import numpy as np
-from benchzero.config import load_config
+
+from benchzero.errors import InstanceGenerationError
 from benchzero.instance.generator import generate_instance, generate_all_instances
-from benchzero.instance.objectives import is_feasible, f4_constraint_violation
+from benchzero.instance.fingerprint import instance_fingerprint
+
+GOLDEN_PATH = pathlib.Path(__file__).resolve().parent / "golden" / "instance_fingerprints.json"
 
 
-def test_generator_deterministic():
-    """Generating the same instance twice with the same seed yields identical arrays."""
+def test_u05_generator_deterministic():
+    """U-05: Generating the same instance twice with the same seed yields identical arrays."""
     cfg = {
         "id": "TEST_DET",
         "n": 10,
@@ -32,33 +37,32 @@ def test_generator_deterministic():
     assert np.array_equal(inst1.staffing, inst2.staffing)
 
 
-def test_generate_all_15_instances():
-    """All 15 benchmark instances (S1-S5, M1-M5, L1-L5) can be generated without error."""
+def test_u04_golden_fingerprints_match():
+    """U-04: All 15 generated instances match tests/golden/instance_fingerprints.json."""
+    with open(GOLDEN_PATH, "r", encoding="utf-8") as f:
+        golden = json.load(f)
+
     instances = generate_all_instances()
     assert len(instances) == 15
 
-    expected_ids = [
-        "S1", "S2", "S3", "S4", "S5",
-        "M1", "M2", "M3", "M4", "M5",
-        "L1", "L2", "L3", "L4", "L5",
-    ]
-    actual_ids = [inst.id for inst in instances]
-    assert actual_ids == expected_ids
-
     for inst in instances:
-        # Shapes check
-        assert inst.cost.shape == (inst.n,)
-        assert inst.capacity.shape == (inst.n,)
-        assert inst.skills.shape == (inst.n, inst.K)
-        assert inst.availability.shape == (inst.n, inst.m)
-        assert inst.demand.shape == (inst.m, inst.K)
-        assert inst.duration.shape == (inst.m,)
-        assert inst.staffing.shape == (inst.m,)
+        fp = instance_fingerprint(inst)
+        assert fp == golden[inst.id], (
+            f"Fingerprint mismatch for {inst.id}: got {fp}, expected {golden[inst.id]}"
+        )
 
-        # Positive properties
-        assert np.all(inst.cost > 0)
-        assert np.all(inst.capacity > 0)
-        assert np.all(inst.duration > 0)
-        assert np.all(inst.staffing >= 1)
-        # Total capacity across all available workers should comfortably exceed total duration needed
-        assert inst.capacity.sum() >= np.sum(inst.duration * inst.staffing)
+
+def test_u07_generator_failure_path_raises_instance_generation_error():
+    """U-07: Config with rho_avail = 0.0 raises InstanceGenerationError."""
+    cfg = {
+        "id": "UNFEASIBLE_ZERO_AVAIL",
+        "n": 10,
+        "m": 5,
+        "K": 3,
+        "sigma_skill": 0.5,
+        "sigma_demand": 0.5,
+        "rho_avail": 0.0,
+        "seed": 42,
+    }
+    with pytest.raises(InstanceGenerationError, match="no feasible assignment found"):
+        generate_instance(cfg)

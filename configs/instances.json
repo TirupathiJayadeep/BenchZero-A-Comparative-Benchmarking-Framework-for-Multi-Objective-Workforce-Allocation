@@ -17,24 +17,5 @@
     {"id": "L3", "n": 500, "m": 35, "K": 5, "sigma_skill": 0.3, "sigma_demand": 0.5, "rho_avail": 0.9, "seed": 54},
     {"id": "L4", "n": 500, "m": 40, "K": 5, "sigma_skill": 0.6, "sigma_demand": 0.8, "rho_avail": 0.7, "seed": 55},
     {"id": "L5", "n": 500, "m": 40, "K": 5, "sigma_skill": 0.9, "sigma_demand": 0.5, "rho_avail": 0.5, "seed": 56}
-  ],
-  "experiment": {
-    "meta_budget_seconds": 600,
-    "exact_budget_seconds": 3600,
-    "meta_population": 100,
-    "meta_generations": 300,
-    "sbx_pc": 0.9,
-    "sbx_eta": 15,
-    "pm_eta": 20,
-    "stochastic_seeds": [1, 2, 3],
-    "lambda_penalty": 10,
-    "epsilon_grid_size": 7,
-    "epsilon_delta": 0.001,
-    "hv_ref_offset": 1.1,
-    "moead_neighbours": 15,
-    "saga_T0_factor": 0.1,
-    "saga_alpha": 0.95,
-    "exact_on_large": false,
-    "parallel_workers": 16
-  }
+  ]
 }

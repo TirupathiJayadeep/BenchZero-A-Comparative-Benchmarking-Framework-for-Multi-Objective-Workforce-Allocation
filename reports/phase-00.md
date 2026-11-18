@@ -68,3 +68,4 @@ None for 0A.
 ## Next phase gate satisfied
 Phase 1 free part (`errors.py`, `fingerprint.py`) and Phase 3 (Pareto utilities): YES (no pending decision gates).
 Full Phase 1: NO (blocked by D20, D21).
+

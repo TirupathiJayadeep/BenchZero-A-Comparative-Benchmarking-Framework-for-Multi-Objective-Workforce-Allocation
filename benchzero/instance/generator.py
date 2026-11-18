@@ -1,9 +1,9 @@
-"""
-Parameterized WAP instance generator.
+"""Parameterized WAP instance generator.
 
 Generates workforce-allocation problem instances from a configuration dict.
 Each instance is fully reproducible from its config + seed.  The generator
 resamples until a feasible assignment exists (checked via a greedy probe).
+See BENCHMARK_DESIGN.md §3–4.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from typing import Optional
 
 import numpy as np
 
+from benchzero.errors import InstanceGenerationError
 from benchzero.instance.instance import WAPInstance
 
 
@@ -28,11 +29,11 @@ def generate_instance(cfg: dict) -> WAPInstance:
     Returns
     -------
     WAPInstance
-        A validated, feasible instance.
+        A validated, feasible instance with read-only arrays.
 
     Raises
     ------
-    RuntimeError
+    InstanceGenerationError
         If no feasible assignment is found after 100 resampling attempts.
     """
     inst_id = cfg["id"]
@@ -95,7 +96,7 @@ def generate_instance(cfg: dict) -> WAPInstance:
         # Bump seed deterministically for next attempt
         rng = np.random.default_rng(seed + 1000 * (attempt + 1))
 
-    raise RuntimeError(
+    raise InstanceGenerationError(
         f"Instance {inst_id}: no feasible assignment found after 100 attempts "
         f"(n={n}, m={m}, rho_avail={rho_avail})"
     )
@@ -118,14 +119,12 @@ def _greedy_feasibility_check(
     task_order = np.argsort(-staffing)  # largest requirement first
 
     for j in task_order:
-        # Available workers with enough remaining capacity
         eligible = np.where(availability[:, j] & (remaining_cap >= duration[j]))[0]
         needed = staffing[j]
 
         if len(eligible) < needed:
             return False
 
-        # Assign the first `needed` eligible workers (cheapest check is not needed here)
         assigned = eligible[:needed]
         remaining_cap[assigned] -= duration[j]
 
@@ -133,17 +132,17 @@ def _greedy_feasibility_check(
 
 
 def generate_all_instances(config_path: Optional[str | pathlib.Path] = None) -> list[WAPInstance]:
-    """Generate all 15 benchmark instances from the config file.
+    """Generate all 15 benchmark instances from configs/instances.json.
 
     Parameters
     ----------
     config_path : str or Path, optional
-        Path to configs/instances.json.  Defaults to the project root.
+        Path to instances.json. Defaults to configs/instances.json.
 
     Returns
     -------
     list[WAPInstance]
-        All generated instances, in config order.
+        All generated instances in configuration order.
     """
     if config_path is None:
         config_path = (
@@ -152,46 +151,39 @@ def generate_all_instances(config_path: Optional[str | pathlib.Path] = None) -> 
             / "instances.json"
         )
 
-    with open(config_path, "r") as f:
+    with open(config_path, "r", encoding="utf-8") as f:
         config = json.load(f)
 
     instances = []
     for inst_cfg in config["instances"]:
         inst = generate_instance(inst_cfg)
         instances.append(inst)
-        print(f"  [OK] {inst.summary()}")
 
     return instances
 
 
 def has_nontrivial_front(instance: WAPInstance, n_random: int = 200, min_front_size: int = 3) -> bool:
-    """Check that random assignments produce at least `min_front_size` non-dominated points.
-
-    This ensures the instance isn't degenerate (e.g. all tasks trivially assigned).
-    """
+    """Check that random assignments produce at least `min_front_size` non-dominated points."""
     from benchzero.instance.objectives import evaluate_batch
-    from benchzero.instance.pareto import non_dominated_filter
+    from benchzero.pareto.dominance import non_dominated_mask
 
     rng = np.random.default_rng(0)
     Xs = []
     for _ in range(n_random):
         X = (rng.random(size=(instance.n, instance.m)) > 0.5).astype(float)
-        # Apply availability mask
         X *= instance.availability
         Xs.append(X)
 
-    Xs = np.array(Xs)  # (n_random, n, m)
+    Xs = np.array(Xs)
     F = evaluate_batch(instance, Xs)
 
-    # Only keep feasible (f4 == 0)
     feasible = F[:, 3] == 0.0
     if feasible.sum() < min_front_size:
-        # Relax: also include near-feasible (f4 < 1)
         feasible = F[:, 3] < 1.0
 
     if feasible.sum() < min_front_size:
         return False
 
-    F_feas = F[feasible, :3]  # Indicator space (f1, f2, f3)
-    mask = non_dominated_filter(F_feas)
+    F_feas = F[feasible, :3]
+    mask = non_dominated_mask(F_feas, unique=True)
     return mask.sum() >= min_front_size
