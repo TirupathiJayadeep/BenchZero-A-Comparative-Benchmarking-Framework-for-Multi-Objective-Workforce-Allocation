@@ -94,6 +94,13 @@ def decode_population(x: np.ndarray, instance: WAPInstance) -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 
+class DummyBoxProblem(Problem):
+    """Simple box-constrained problem for pymoo operator evaluation."""
+
+    def __init__(self, n_var: int):
+        super().__init__(n_var=n_var, xl=0.0, xu=1.0)
+
+
 class WAPProblem(Problem):
     """pymoo Problem wrapping the WAP multi-objective optimization.
 
@@ -268,8 +275,10 @@ class RunningNormalizer:
         """Tchebycheff scalarization per ALGORITHM_DESIGN §1.3.
 
         tcheby(f3vec, w) = max_k  w_k * (f3vec_k - ideal_k) / scale_k
+        Weights with zero components are replaced by 1e-6 for scalarization only.
         """
-        return float(np.max(w * (f3_vec - self.ideal) / self.scale))
+        w_scalar = np.where(w < 1e-6, 1e-6, w)
+        return float(np.max(w_scalar * (f3_vec - self.ideal) / self.scale))
 
 
 # ---------------------------------------------------------------------------

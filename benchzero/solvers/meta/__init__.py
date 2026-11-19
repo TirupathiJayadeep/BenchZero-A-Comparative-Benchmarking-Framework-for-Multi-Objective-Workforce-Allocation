@@ -10,6 +10,7 @@ Implements:
 
 from benchzero.solvers.meta.common import (
     ArchiveCallback,
+    DummyBoxProblem,
     RunningNormalizer,
     WAPProblem,
     better,
@@ -17,10 +18,14 @@ from benchzero.solvers.meta.common import (
     decode_single,
     make_operators,
 )
+from benchzero.solvers.meta.moead import MOEADSolver
 from benchzero.solvers.meta.nsga2 import NSGA2Solver
+from benchzero.solvers.meta.nsga3 import NSGA3Solver
+from benchzero.solvers.meta.saga import SAGASolver
 
 __all__ = [
     "ArchiveCallback",
+    "DummyBoxProblem",
     "RunningNormalizer",
     "WAPProblem",
     "better",
@@ -28,5 +33,7 @@ __all__ = [
     "decode_single",
     "make_operators",
     "NSGA2Solver",
+    "NSGA3Solver",
+    "MOEADSolver",
+    "SAGASolver",
 ]
-
