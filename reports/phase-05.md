@@ -86,3 +86,4 @@ Evaluated under `configs/experiment.json` ($\lambda=1.0$, $\text{feas\_tol}=10^{
 ## 4. Acceptance Criteria Verification
 
 - **AC-P5-1**: Both `greedy_cost` and `list_balance` registered, all unit and contract tests green, per-instance outcome table recorded. Status: PASSED.
+

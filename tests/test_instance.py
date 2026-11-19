@@ -180,3 +180,4 @@ def test_u25_skill_values_capacities_not_percentages(t0_instance):
         staffing=base.staffing.copy(),
     )
     assert inst.skills[0, 0] == 2.5
+

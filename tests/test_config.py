@@ -108,3 +108,4 @@ def test_config_parallel_workers_validation(tmp_path, default_cfg):
     loaded = load_experiment_config(p)
     assert loaded.parallel_workers == 3
     assert loaded.physical_cores == 4
+

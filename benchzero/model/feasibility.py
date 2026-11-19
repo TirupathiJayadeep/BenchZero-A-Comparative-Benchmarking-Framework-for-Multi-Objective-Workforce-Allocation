@@ -166,3 +166,4 @@ def feasibility_report(
         "n_availability_violations": avail_violations,
         "max_worker_load": float(np.max(loads)),
     }
+

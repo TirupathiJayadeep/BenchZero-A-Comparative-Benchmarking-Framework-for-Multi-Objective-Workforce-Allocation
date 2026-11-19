@@ -75,3 +75,4 @@ class ListBalanceSolver(SolverAdapter):
             termination_reason="heuristic_complete",
             metadata={"understaffed_tasks": understaffed_tasks},
         )
+

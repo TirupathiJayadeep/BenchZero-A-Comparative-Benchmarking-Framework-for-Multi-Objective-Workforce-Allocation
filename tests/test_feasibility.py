@@ -149,3 +149,4 @@ def test_u19_feasibility_report_diagnostics(t0_instance):
     assert rep["total_staffing_shortfall"] == pytest.approx(1.0)
     assert rep["n_capacity_violations"] == 0
     assert rep["max_worker_load"] == pytest.approx(6.0)
+

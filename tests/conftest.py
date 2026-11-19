@@ -123,3 +123,4 @@ def cfg_fast(default_cfg) -> ExperimentConfig:
         job_order_seed=default_cfg.job_order_seed,
         profiles=default_cfg.profiles,
     )
+

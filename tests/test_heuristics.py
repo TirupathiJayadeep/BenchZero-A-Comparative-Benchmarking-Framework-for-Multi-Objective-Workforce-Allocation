@@ -242,3 +242,4 @@ def test_heuristic_contract_sv01_to_sv06(solver_key: str, t0_instance: WAPInstan
     assert res.evaluations == 1
     assert res.model is None
     assert res.points is None
+

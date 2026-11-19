@@ -217,3 +217,4 @@ def test_sv64_status_precedence_rules():
 
     # 6. Normal end with feasible solutions -> COMPLETED
     assert derive_run_status(stopped_by_limit=False, n_feasible=3) == RunStatus.COMPLETED
+

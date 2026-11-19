@@ -188,3 +188,4 @@ def evaluate_batch(
     f4 = U + lam * V
 
     return np.column_stack([f1, f2, f3, f4]).astype(np.float64)
+

@@ -101,3 +101,4 @@ def make_solver(key: str, cfg: ExperimentConfig) -> SolverAdapter:
         return CpLexSolver(cfg)
 
     raise NotImplementedError(f"Solver '{key}' is recognized but not yet loaded")
+

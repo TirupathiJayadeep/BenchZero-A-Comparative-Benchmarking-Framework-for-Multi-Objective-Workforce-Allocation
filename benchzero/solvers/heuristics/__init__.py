@@ -9,3 +9,4 @@ from benchzero.solvers.heuristics.greedy_cost import GreedyCostSolver
 from benchzero.solvers.heuristics.list_balance import ListBalanceSolver
 
 __all__ = ["GreedyCostSolver", "ListBalanceSolver"]
+

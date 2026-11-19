@@ -57,3 +57,4 @@ Tests in `tests/test_metrics.py` and `tests/test_normalizer.py` — **18 tests, 
 
 - **AC-P6-1**: All indicators match spec definitions exactly and cross-validated against pymoo. Status: PASS.
 - **AC-P6-2**: `compute_metrics_table` pure function; `aggregate_by_instance_solver` pure function; both tested through PM-18. Status: PASS.
+
