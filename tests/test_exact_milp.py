@@ -185,3 +185,4 @@ def test_sv36_exact_budget_overshoot_guard(m1_instance: WAPInstance, default_cfg
     valid_statuses = {st.value for st in PointStatus}
     for pt in res.points:
         assert pt["status"] in valid_statuses
+

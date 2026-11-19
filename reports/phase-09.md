@@ -48,3 +48,4 @@ Evaluated on $M_1$ ($n=100$ workers, $m=20$ tasks, 2,000 binary variables) with 
 - **AC-P9-1**: `milp_eps` registered, solves linear MAD proxy model, records per-point records with `PointStatus`. Status: PASS.
 - **AC-P9-2**: Payoff table matches brute-force minima, rescoring uses true $f_2$ while honoring theoretical bounds. Status: PASS.
 - **AC-P9-3**: Status mapping and precedence rules fully verified. Status: PASS.
+

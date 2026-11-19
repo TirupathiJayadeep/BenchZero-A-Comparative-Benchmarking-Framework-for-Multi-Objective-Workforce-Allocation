@@ -64,3 +64,4 @@ Evaluated on $L_5$ ($n=300$ workers, $m=30$ tasks, $K=5$ skills, $L=9,000$ decis
 - **AC-P7-1**: Operator semantics tests green, negative control confirms detection of legacy bug. Status: PASS.
 - **AC-P7-2**: NSGA-II registered, passes contract tests and evaluation/time budget tests. Status: PASS.
 - **AC-P7-3**: Timing of $E=2,000$ run on $L_5$ recorded (18.84s). Status: PASS.
+

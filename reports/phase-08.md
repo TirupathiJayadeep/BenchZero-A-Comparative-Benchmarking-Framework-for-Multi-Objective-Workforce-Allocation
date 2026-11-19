@@ -38,3 +38,4 @@ Tests in `tests/test_meta_all.py`: **12 tests, all passing**:
 
 - **AC-P8-1**: NSGA-III, MOEA/D, SA-GA registered and passing all budget, invariant, and contract tests. Status: PASS.
 - **AC-P8-2**: Evaluation counting exact on all metaheuristics. Status: PASS.
+

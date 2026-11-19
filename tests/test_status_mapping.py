@@ -84,3 +84,4 @@ def test_sv62_exact_run_status_derivation():
     # COMPLETED if solutions found
     st = derive_run_status(stopped_by_limit=False, n_feasible=3)
     assert st == RunStatus.COMPLETED
+

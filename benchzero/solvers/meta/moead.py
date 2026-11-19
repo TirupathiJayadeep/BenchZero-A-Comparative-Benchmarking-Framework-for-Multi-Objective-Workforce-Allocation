@@ -63,6 +63,7 @@ class MOEADSolver(SolverAdapter):
         n_r = cfg.moead_nr
 
         # Seed RNG
+        rng = np.random.default_rng(seed)
         np.random.seed(seed)
         random.seed(seed)
 
@@ -77,7 +78,7 @@ class MOEADSolver(SolverAdapter):
         dummy_problem = DummyBoxProblem(n_var)
 
         # Initial population of size N
-        pop_x = np.random.uniform(0.0, 1.0, size=(N, n_var))
+        pop_x = rng.uniform(0.0, 1.0, size=(N, n_var))
         pop_X_dec = decode_population(pop_x, instance)
         pop_F4 = evaluate_batch(instance, pop_X_dec, lam=cfg.lambda_penalty)
         evaluations = N
@@ -111,7 +112,7 @@ class MOEADSolver(SolverAdapter):
             buffer_F3: list[np.ndarray] = []
             buffer_payloads: list[np.ndarray] = []
 
-            for i in np.random.permutation(N):
+            for i in rng.permutation(N):
                 elapsed = time.perf_counter() - t0
                 if evaluations >= E or elapsed >= budget_s:
                     if elapsed >= budget_s:
@@ -119,21 +120,23 @@ class MOEADSolver(SolverAdapter):
                     break
 
                 # Neighbor mating pool selection
-                if np.random.rand() < delta:
+                if rng.random() < delta:
                     pool = B[i]
                 else:
                     pool = np.arange(N)
 
                 # Two distinct random parents
-                a, b = np.random.choice(pool, size=2, replace=False)
+                a, b = rng.choice(pool, size=2, replace=False)
 
                 # Offspring generation: SBX + PM
                 p_pop = Population.new("X", np.vstack([pop_x[a], pop_x[b]]))
                 parents = np.array([[0, 1]])
-                off = sbx.do(dummy_problem, p_pop, parents=parents)
+                op_seed1 = int(rng.integers(0, 2**31 - 1))
+                off = sbx.do(dummy_problem, p_pop, parents=parents, seed=op_seed1)
                 child_x = off.get("X")[0:1]  # first offspring
                 child_pop = Population.new("X", child_x)
-                child_mut = pm.do(dummy_problem, child_pop, inplace=False)
+                op_seed2 = int(rng.integers(0, 2**31 - 1))
+                child_mut = pm.do(dummy_problem, child_pop, inplace=False, seed=op_seed2)
                 child_x_vec = child_mut.get("X")[0]
 
                 # Decode and evaluate
@@ -153,7 +156,7 @@ class MOEADSolver(SolverAdapter):
 
                 # Replacement step
                 replaced = 0
-                for k in np.random.permutation(pool):
+                for k in rng.permutation(pool):
                     if better(
                         child_F3, child_cv, pop_F3[k], pop_cv[k], W[k], normalizer
                     ):
@@ -209,3 +212,4 @@ class MOEADSolver(SolverAdapter):
             termination_reason=termination_reason,
             metadata=metadata,
         )
+

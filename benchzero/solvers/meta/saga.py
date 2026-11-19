@@ -59,6 +59,7 @@ class SAGASolver(SolverAdapter):
         N_weights = len(W)
 
         # Seed RNG
+        rng = np.random.default_rng(seed)
         np.random.seed(seed)
         random.seed(seed)
 
@@ -66,7 +67,7 @@ class SAGASolver(SolverAdapter):
         dummy_problem = DummyBoxProblem(n_var)
 
         # Initial population of size P
-        pop_x = np.random.uniform(0.0, 1.0, size=(P, n_var))
+        pop_x = rng.uniform(0.0, 1.0, size=(P, n_var))
         pop_X_dec = decode_population(pop_x, instance)
         pop_F4 = evaluate_batch(instance, pop_X_dec, lam=cfg.lambda_penalty)
         evaluations = P
@@ -111,15 +112,17 @@ class SAGASolver(SolverAdapter):
 
                 # Random partner distinct from i
                 choices = [idx for idx in range(P) if idx != i]
-                j = int(np.random.choice(choices))
+                j = int(rng.choice(choices))
 
                 # Offspring generation: SBX + PM
                 p_pop = Population.new("X", np.vstack([pop_x[i], pop_x[j]]))
                 parents = np.array([[0, 1]])
-                off = sbx.do(dummy_problem, p_pop, parents=parents)
+                op_seed1 = int(rng.integers(0, 2**31 - 1))
+                off = sbx.do(dummy_problem, p_pop, parents=parents, seed=op_seed1)
                 child_x = off.get("X")[0:1]  # first offspring
                 child_pop = Population.new("X", child_x)
-                child_mut = pm.do(dummy_problem, child_pop, inplace=False)
+                op_seed2 = int(rng.integers(0, 2**31 - 1))
+                child_mut = pm.do(dummy_problem, child_pop, inplace=False, seed=op_seed2)
                 child_x_vec = child_mut.get("X")[0]
 
                 # Decode and evaluate
@@ -156,7 +159,7 @@ class SAGASolver(SolverAdapter):
                         accept = False
                     else:
                         prob = np.exp(-delta / T)
-                        accept = bool(np.random.rand() < prob)
+                        accept = bool(rng.random() < prob)
 
                 if accept:
                     pop_x[i] = child_x_vec
@@ -208,3 +211,4 @@ class SAGASolver(SolverAdapter):
             termination_reason=termination_reason,
             metadata=metadata,
         )
+

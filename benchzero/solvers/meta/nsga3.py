@@ -118,3 +118,4 @@ class NSGA3Solver(SolverAdapter):
             termination_reason=termination_reason,
             metadata=metadata,
         )
+

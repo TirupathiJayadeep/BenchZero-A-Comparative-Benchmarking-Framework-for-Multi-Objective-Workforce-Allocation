@@ -198,3 +198,4 @@ def test_contract_sv01_to_sv06_meta(solver_key: str, t0_instance: WAPInstance, d
     assert res.evaluations == 150
     assert res.model is None
     assert res.points is None
+

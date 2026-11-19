@@ -47,8 +47,9 @@ def check_structure(instance: WAPInstance, X: np.ndarray) -> None:
             )
 
     # Availability check (C2): x_ij = 0 where A_ij = False
-    if np.any(X[~instance.availability] != 0):
-        n_avail_viol = int(np.sum(X[~instance.availability] != 0))
+    avail_mask = instance.availability.astype(bool)
+    if np.any(X[~avail_mask] != 0):
+        n_avail_viol = int(np.sum(X[~avail_mask] != 0))
         raise StructuralViolationError(
             f"Solution matrix contains {n_avail_viol} assignments to unavailable "
             f"worker-task pairs (C2 violation)"
@@ -151,7 +152,7 @@ def feasibility_report(
 
     cap_violations = np.maximum(0.0, loads - instance.capacity)
     staff_violations = np.maximum(0.0, instance.staffing - assigned_workers)
-    avail_violations = int(np.sum(X[~instance.availability] != 0))
+    avail_violations = int(np.sum(X[~instance.availability.astype(bool)] != 0))
 
     return {
         "is_feasible": feasible,
