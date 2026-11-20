@@ -97,3 +97,4 @@ Execution telemetry for `cp_lex` on instance M1 with budget $T = 120$ s:
 | **SV-36** | Exact budget overshoot guard ($t_{\text{wall}} \le \text{budget} + 10$ s) | **PASSED** |
 
 **Phase 10 Gate Status: FULLY SATISFIED (AC-P10-1, AC-P10-2, AC-P10-3 PASS).**
+

@@ -218,3 +218,75 @@ def test_sv64_status_precedence_rules():
     # 6. Normal end with feasible solutions -> COMPLETED
     assert derive_run_status(stopped_by_limit=False, n_feasible=3) == RunStatus.COMPLETED
 
+
+@pytest.mark.parametrize("solver_key", SOLVER_KEYS)
+def test_sv01_to_sv07_all_eight_solvers(solver_key: str, t0_instance: WAPInstance, default_cfg):
+    """SV-01 to SV-07: Contract test covering all eight solver keys (AC-P11-2)."""
+    import dataclasses
+    from benchzero.benchmark.jobs import get_solver_family
+    from benchzero.model.feasibility import check_structure
+    from benchzero.model.objectives import evaluate_batch
+    from benchzero.solvers.registry import make_solver
+
+    fam = get_solver_family(solver_key)
+
+    # Use small evaluation budget for fast testing on metaheuristics
+    if fam == Family.METAHEURISTIC:
+        test_cfg = dataclasses.replace(default_cfg, meta_population=10, meta_max_evaluations=30)
+        seed = 42
+    else:
+        test_cfg = default_cfg
+        seed = None
+
+    solver = make_solver(solver_key, test_cfg)
+
+    # SV-05: Seed validation
+    if fam == Family.METAHEURISTIC:
+        with pytest.raises(ConfigError, match="requires a seed"):
+            solver.run(t0_instance, budget_s=10.0, seed=None)
+    else:
+        with pytest.raises(ConfigError, match="is deterministic; seed must be None"):
+            solver.run(t0_instance, budget_s=10.0, seed=123)
+
+    # Execute valid run
+    res = solver.run(t0_instance, budget_s=10.0, seed=seed)
+
+    # SV-01: Types and shapes
+    assert isinstance(res, SolverResult)
+    n_sols = len(res.X)
+    assert res.F.shape[0] == n_sols
+    assert res.feasible.shape[0] == n_sols
+    assert res.F.shape[1] == 4
+
+    # SV-02: Structural validity and feasibility flag
+    for X in res.X:
+        check_structure(t0_instance, X)
+    expected_feasible = res.F[:, 3] <= test_cfg.feas_tol
+    assert np.array_equal(res.feasible, expected_feasible)
+
+    # SV-03: Rescoring accuracy
+    if n_sols > 0:
+        F_rescored = evaluate_batch(t0_instance, np.array(res.X), lam=test_cfg.lambda_penalty)
+        np.testing.assert_allclose(res.F, F_rescored, rtol=1e-12, atol=1e-12)
+
+    # SV-04: Runtimes and identification
+    assert res.runtime_wall_s > 0
+    assert res.runtime_cpu_s >= 0
+    assert res.family == fam
+    assert res.solver == solver_key
+
+    # SV-06: Status and evaluation count
+    assert isinstance(res.status, RunStatus)
+    if fam == Family.METAHEURISTIC:
+        assert res.evaluations == 30 or res.status == RunStatus.TIME_LIMIT
+    else:
+        assert res.evaluations is None or fam == Family.HEURISTIC
+
+    # SV-07: Exact solver fields
+    if fam == Family.EXACT:
+        assert res.model in ("milp_mad_proxy", "cp_true_std_quantized")
+        assert res.points is not None
+        valid_point_statuses = set(PointStatus)
+        for pt in res.points:
+            assert pt["status"] in valid_point_statuses
+

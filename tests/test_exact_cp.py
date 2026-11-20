@@ -381,3 +381,4 @@ def test_cp_lex_contract_seed():
 
     with pytest.raises(ConfigError, match="is deterministic; seed must be None"):
         solver.run(inst, budget_s=5.0, seed=42)
+
