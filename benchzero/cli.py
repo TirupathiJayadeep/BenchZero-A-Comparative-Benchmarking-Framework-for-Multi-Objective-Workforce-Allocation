@@ -6,7 +6,9 @@ Commands:
 - run: execute benchmark experiments, supports --smoke, --resume, --dry-run.
 - metrics: compute Pareto quality indicators and write metrics.csv.
 - stats: run statistical analysis (Friedman + Nemenyi + sensitivity).
-- all: run full benchmarking, metrics, and stats pipeline.
+- report: generate benchmark tables, figures, and summary documentation.
+- verify: check cryptographic integrity and reproducibility (exit code 4 on mismatch).
+- all: run full benchmarking, metrics, stats, report, and verify pipeline.
 """
 
 from __future__ import annotations
@@ -226,8 +228,57 @@ def cmd_stats(args: argparse.Namespace) -> int:
         return 1
 
 
+def cmd_report(args: argparse.Namespace) -> int:
+    """Generate benchmark tables, figures, and summary report."""
+    from benchzero.reporting.report import build_report
+
+    run_dir = Path(args.run_dir)
+    if not run_dir.exists():
+        print(f"ERROR: Run directory '{run_dir}' does not exist.", file=sys.stderr)
+        return 2
+
+    is_smoke = args.smoke if hasattr(args, "smoke") else False
+
+    try:
+        build_report(run_dir=run_dir, is_smoke=is_smoke)
+        return 0
+    except Exception as e:
+        print(f"ERROR during report generation: {e}", file=sys.stderr)
+        return 1
+
+
+def cmd_verify(args: argparse.Namespace) -> int:
+    """Verify cryptographic integrity and reproducibility of stored run outputs."""
+    from benchzero.reporting.verify import verify_run
+
+    run_dir = Path(args.run_dir)
+    if not run_dir.exists():
+        print(f"ERROR: Run directory '{run_dir}' does not exist.", file=sys.stderr)
+        return 2
+
+    cfg_path = Path(args.config) if hasattr(args, "config") and args.config else None
+    cfg = load_config(cfg_path) if cfg_path and cfg_path.exists() else None
+
+    inst_path = Path(args.instances) if hasattr(args, "instances") and args.instances else None
+    instances = _load_instances(inst_path) if inst_path and inst_path.exists() else None
+
+    success, msg = verify_run(
+        run_dir=run_dir,
+        cfg=cfg,
+        instances=instances,
+        instances_path=inst_path,
+    )
+
+    if success:
+        print(f"VERIFICATION SUCCESS: {msg}")
+        return 0
+    else:
+        print(f"VERIFICATION FAILURE: {msg}", file=sys.stderr)
+        return 4
+
+
 def cmd_all(args: argparse.Namespace) -> int:
-    """Execute run followed by metrics computation and statistical analysis."""
+    """Execute run followed by metrics, stats, report, and verify."""
     ret_run = cmd_run(args)
     if ret_run not in (0, 3):
         return ret_run
@@ -240,6 +291,14 @@ def cmd_all(args: argparse.Namespace) -> int:
     ret_stats = cmd_stats(args)
     if ret_stats != 0:
         return ret_stats
+
+    ret_report = cmd_report(args)
+    if ret_report != 0:
+        return ret_report
+
+    ret_verify = cmd_verify(args)
+    if ret_verify != 0:
+        return ret_verify
 
     return ret_run
 
@@ -285,7 +344,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_stats.add_argument("--smoke", action="store_true", help="Mark as smoke run")
     p_stats.set_defaults(func=cmd_stats)
 
-    # 6. all
+    # 5. report
+    p_rep = subparsers.add_parser("report", help="Generate benchmark tables and figures")
+    p_rep.add_argument("--run-dir", default="results/official_run", help="Benchmark run directory")
+    p_rep.add_argument("--smoke", action="store_true", help="Mark as smoke run (no paper_tables/)")
+    p_rep.set_defaults(func=cmd_report)
+
+    # 6. verify
+    p_ver = subparsers.add_parser("verify", help="Verify run integrity and reproducibility (exit 4 on failure)")
+    p_ver.add_argument("--run-dir", default="results/official_run", help="Benchmark run directory")
+    p_ver.add_argument("--config", default="configs/experiment.json", help="Path to experiment config JSON")
+    p_ver.add_argument("--instances", default="configs/instances.json", help="Path to instances JSON")
+    p_ver.set_defaults(func=cmd_verify)
+
+    # 7. all
     p_all = subparsers.add_parser("all", help="Execute run followed by metrics")
     p_all.add_argument("--config", default="configs/experiment.json", help="Path to experiment config JSON")
     p_all.add_argument("--instances", default="configs/instances.json", help="Path to instances JSON")
