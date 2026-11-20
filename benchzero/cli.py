@@ -5,7 +5,8 @@ Commands:
 - generate: generate instances, print summary and verify fingerprints.
 - run: execute benchmark experiments, supports --smoke, --resume, --dry-run.
 - metrics: compute Pareto quality indicators and write metrics.csv.
-- all: run full benchmarking and metrics pipeline.
+- stats: run statistical analysis (Friedman + Nemenyi + sensitivity).
+- all: run full benchmarking, metrics, and stats pipeline.
 """
 
 from __future__ import annotations
@@ -192,15 +193,55 @@ def cmd_metrics(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_stats(args: argparse.Namespace) -> int:
+    """Run statistical analysis on computed metrics."""
+    from benchzero.stats.analysis import run_statistical_analysis
+
+    run_dir = Path(args.run_dir)
+    if not run_dir.exists():
+        print(f"ERROR: Run directory '{run_dir}' does not exist.", file=sys.stderr)
+        return 2
+
+    cfg_path = Path(args.config)
+    cfg = load_config(cfg_path)
+
+    inst_path = Path(args.instances)
+    instances = _load_instances(inst_path)
+
+    is_smoke = args.smoke if hasattr(args, "smoke") else False
+
+    try:
+        summary = run_statistical_analysis(
+            run_dir=run_dir,
+            cfg=cfg,
+            instances=instances,
+            is_smoke=is_smoke,
+        )
+        print(f"Friedman significant: {summary['friedman_significant']}")
+        if summary["post_hoc_interpretable"]:
+            print(f"Nemenyi CD: {summary['nemenyi_CD']:.3f}")
+        return 0
+    except Exception as e:
+        print(f"ERROR during statistical analysis: {e}", file=sys.stderr)
+        return 1
+
+
 def cmd_all(args: argparse.Namespace) -> int:
-    """Execute run followed by metrics computation."""
+    """Execute run followed by metrics computation and statistical analysis."""
     ret_run = cmd_run(args)
     if ret_run not in (0, 3):
         return ret_run
 
     args.run_dir = args.out
     ret_metrics = cmd_metrics(args)
-    return ret_metrics if ret_metrics != 0 else ret_run
+    if ret_metrics != 0:
+        return ret_metrics
+
+    ret_stats = cmd_stats(args)
+    if ret_stats != 0:
+        return ret_stats
+
+    return ret_run
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -236,7 +277,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_met.add_argument("--instances", default="configs/instances.json", help="Path to instances JSON")
     p_met.set_defaults(func=cmd_metrics)
 
-    # 4. all
+    # 4. stats
+    p_stats = subparsers.add_parser("stats", help="Run statistical analysis (Friedman + Nemenyi)")
+    p_stats.add_argument("--run-dir", default="results/official_run", help="Benchmark run directory")
+    p_stats.add_argument("--config", default="configs/experiment.json", help="Path to experiment config JSON")
+    p_stats.add_argument("--instances", default="configs/instances.json", help="Path to instances JSON")
+    p_stats.add_argument("--smoke", action="store_true", help="Mark as smoke run")
+    p_stats.set_defaults(func=cmd_stats)
+
+    # 6. all
     p_all = subparsers.add_parser("all", help="Execute run followed by metrics")
     p_all.add_argument("--config", default="configs/experiment.json", help="Path to experiment config JSON")
     p_all.add_argument("--instances", default="configs/instances.json", help="Path to instances JSON")
