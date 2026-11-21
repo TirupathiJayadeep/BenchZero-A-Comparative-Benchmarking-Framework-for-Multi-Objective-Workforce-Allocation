@@ -224,8 +224,8 @@ def plot_figure4_front_projections(
                         feas = data["feasible"]
                         if len(feas) > 0 and np.any(feas):
                             all_F.append(F[feas])
-                except Exception:
-                    pass
+                except (KeyError, OSError, ValueError):
+                    continue
 
             if all_F:
                 merged_F = np.vstack(all_F)

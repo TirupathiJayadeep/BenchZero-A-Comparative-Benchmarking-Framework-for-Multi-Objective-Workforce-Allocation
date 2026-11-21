@@ -199,8 +199,8 @@ def build_report(
                     manifest_data = json.load(f)
                 if manifest_data.get("profile") == "smoke":
                     is_smoke = True
-            except Exception:
-                pass
+            except (json.JSONDecodeError, OSError):
+                is_smoke = False
 
     # Setup directories
     report_dir = run_dir / "report"
@@ -249,7 +249,6 @@ def build_report(
     # Update integrity.json
     write_integrity_json(run_dir)
 
-    print(f"Report generation complete: {report_dir}")
     return {
         "report_dir": report_dir,
         "is_smoke": is_smoke,

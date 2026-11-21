@@ -221,26 +221,3 @@ def load_experiment_config(
 
 
 load_config = load_experiment_config
-try:
-    _default_cfg = load_experiment_config()
-    LAMBDA_PENALTY: float = _default_cfg.lambda_penalty
-    FEAS_TOL: float = _default_cfg.feas_tol
-    META_BUDGET_S: float = _default_cfg.meta_budget_seconds
-    EXACT_BUDGET_S: float = _default_cfg.exact_budget_seconds
-    META_POP: int = _default_cfg.meta_population
-    META_EVALS: int = _default_cfg.meta_max_evaluations
-    META_GEN: int = 300  # legacy alias
-    SBX_PC: float = _default_cfg.sbx_pc
-    SBX_ETA: float = _default_cfg.sbx_eta
-    PM_ETA: float = _default_cfg.pm_eta
-    EPS_GRID_SIZE: int = _default_cfg.eps_grid_size
-    EPS_DELTA: float = _default_cfg.eps_delta
-    HV_REF_OFFSET: float = _default_cfg.hv_ref_offset
-    MOEAD_NEIGHBOURS: int = _default_cfg.moead_neighbours
-    SAGA_T0_FACTOR: float = _default_cfg.saga_T0
-    SAGA_ALPHA: float = _default_cfg.saga_alpha
-    STOCHASTIC_SEEDS: list[int] = _default_cfg.stochastic_seeds
-    PARALLEL_WORKERS: int = _default_cfg.parallel_workers
-    EXACT_ON_LARGE: bool = _default_cfg.exact_on_large
-except Exception:
-    pass

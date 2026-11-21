@@ -402,6 +402,11 @@ def run_statistical_analysis(
     if agg_df is None:
         agg_df = aggregate_by_instance_solver(metrics_df)
 
+    run_inst_ids = set(agg_df["instance_id"].unique())
+    instance_order = [inst.id for inst in instances if inst.id in run_inst_ids]
+    if not instance_order:
+        instance_order = [inst.id for inst in instances]
+
     stats_dir = run_dir / "stats"
     stats_dir.mkdir(parents=True, exist_ok=True)
 
@@ -522,7 +527,6 @@ def run_statistical_analysis(
     with open(stats_dir / "stats_summary.json", "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2, sort_keys=True, default=str)
 
-    print(f"Statistical analysis complete. Output in {stats_dir}")
     return summary
 
 

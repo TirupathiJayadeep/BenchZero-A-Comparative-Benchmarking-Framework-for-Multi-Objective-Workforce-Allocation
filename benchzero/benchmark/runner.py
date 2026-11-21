@@ -276,8 +276,14 @@ def run_benchmark(
                         inst_map[job.instance_id],
                     )
                     results.append(res)
-                except Exception:
-                    pass
+                except Exception as e:
+                    logger.warning(
+                        "Failed to load existing run for %s (%s, seed %s): %s",
+                        job.instance_id,
+                        job.solver,
+                        job.seed,
+                        e,
+                    )
 
     # Execute jobs sequentially or via multiprocessing pool
     # D14: Process-level parallelism only

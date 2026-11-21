@@ -95,7 +95,8 @@ def cmd_run(args: argparse.Namespace) -> int:
             cfg,
             meta_population=10,
             meta_max_evaluations=50,
-            time_limits={"small": 2.0, "medium": 2.0, "large": 2.0},
+            meta_budget_seconds=5.0,
+            exact_budget_seconds=10.0,
             stochastic_seeds=[1],
             eps_grid_size=3,
         )
@@ -104,7 +105,10 @@ def cmd_run(args: argparse.Namespace) -> int:
     instances = _load_instances(inst_path)
 
     solvers = [s.strip() for s in args.solvers.split(",")] if args.solvers else None
-    instance_ids = [i.strip() for i in args.instance_ids.split(",")] if args.instance_ids else None
+    if args.smoke and not args.instance_ids:
+        instance_ids = ["S1", "S2", "M1"]
+    else:
+        instance_ids = [i.strip() for i in args.instance_ids.split(",")] if args.instance_ids else None
 
     # Handle --dry-run
     if args.dry_run:
