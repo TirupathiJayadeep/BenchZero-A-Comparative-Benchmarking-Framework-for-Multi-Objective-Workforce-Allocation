@@ -23,9 +23,9 @@ All 240 records finished with **0 errors**. Following execution, full Pareto ind
 - **Marked NOT_RUN:** 10 (`milp_eps` and `cp_lex` on $L_1$–$L_5$ per Decision D8)
 - **Execution Errors:** 0
 - **Status Counts:**
-  - `completed`: 144
-  - `time_limit`: 34
-  - `no_feasible_found`: 41
+  - `completed`: 150
+  - `no_feasible_found`: 43
+  - `time_limit`: 37
   - `not_run`: 10
   - `error`: 0
 - **Total Active Wall-Clock Compute Time:** 39,365.85 s (~10.9 hours of active CPU solver computation)
