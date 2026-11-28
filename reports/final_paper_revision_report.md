@@ -143,6 +143,12 @@ Verified verbatim from `BenchZero.docx`. Preserved exactly as written by the aut
 
 No ORCID IDs present in original; none added (not required by original submission).
 
+### F. Repository URL Integration
+
+- Integrated public GitHub repository link (`https://github.com/TirupathiJayadeep/BenchZero`) into Section 8 (Conclusion and Future Work).
+- Inserted formal **Data and Code Availability** section immediately preceding References.
+- Configured local Git remote `origin` pointing to `https://github.com/TirupathiJayadeep/BenchZero.git`.
+
 ---
 
 ## 5. Final QA Summary
@@ -238,7 +244,7 @@ No ORCID IDs present in original; none added (not required by original submissio
 
 4. **Table 3 LaTeX format**: The `table3_metrics.tex` official table includes ± standard deviations for all HV values. The Word table was updated with these values but Word's column widths may need adjustment in final typeset. Use `table3_metrics.tex` directly for LaTeX submission.
 
-5. **BenchZero GitHub repository URL**: The conclusion mentions an open repository but no URL is provided. Authors should add the final GitHub URL when the repository is made public.
+5. **BenchZero GitHub repository URL [RESOLVED]**: The public repository URL has been provided and integrated into Section 8 and the Data and Code Availability statement of `BenchZero_final.docx`: `https://github.com/TirupathiJayadeep/BenchZero.git`. Remote `origin` has also been configured in the local Git repository.
 
 ---
 
