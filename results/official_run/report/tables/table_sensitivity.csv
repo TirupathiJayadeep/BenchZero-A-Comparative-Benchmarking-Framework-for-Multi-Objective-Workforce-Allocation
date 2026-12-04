@@ -1,0 +1,4 @@
+analysis,N,k,chi2,p,CD,imputation
+"Main (all solvers, N=15)",15,8,39.09377664109128,1.8755909023243119e-06,2.7109000979507996,Worst rank for exact on L1–L5
+"S1 (complete-case, S1–S5, M1–M5)",10,8,41.00239520958086,8.087379091856361e-07,3.320160991820198,None (complete cases only)
+"S2 (without exact solvers, N=15)",15,6,33.134920634920675,3.538253271672854e-06,1.9467194088154625,None (recomputed reference fronts)

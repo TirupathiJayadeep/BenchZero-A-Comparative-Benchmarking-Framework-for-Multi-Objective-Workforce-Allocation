@@ -1,0 +1,241 @@
+{
+  "evaluations": null,
+  "family": "exact",
+  "instance_id": "M4",
+  "metadata": {
+    "cp_workers": 1,
+    "n_stages_attempted": 14,
+    "orders": [
+      [
+        "F1",
+        "V",
+        "F3"
+      ],
+      [
+        "F1",
+        "F3",
+        "V"
+      ],
+      [
+        "V",
+        "F1",
+        "F3"
+      ],
+      [
+        "V",
+        "F3",
+        "F1"
+      ],
+      [
+        "F3",
+        "F1",
+        "V"
+      ],
+      [
+        "F3",
+        "V",
+        "F1"
+      ]
+    ],
+    "ortools_version": "9.15.6755",
+    "quantization_errors": {
+      "capacity": 0.009969562134029886,
+      "cost": 0.004986025603223254,
+      "demands": 0.0004966458716549882,
+      "duration": 0.009183567374465795,
+      "skills": 0.0004997493983566748
+    },
+    "stage_records": [
+      {
+        "elapsed_s": 200.00707140006125,
+        "obj": "F1",
+        "order": [
+          "F1",
+          "V",
+          "F3"
+        ],
+        "order_index": 0,
+        "stage_index": 0,
+        "status": "feasible",
+        "time_limit_s": 200.0
+      },
+      {
+        "elapsed_s": 200.00044459989294,
+        "obj": "V",
+        "order": [
+          "F1",
+          "V",
+          "F3"
+        ],
+        "order_index": 0,
+        "stage_index": 1,
+        "status": "time_limit",
+        "time_limit_s": 199.99958403529052
+      },
+      {
+        "elapsed_s": 213.3446390000172,
+        "obj": "F1",
+        "order": [
+          "F1",
+          "F3",
+          "V"
+        ],
+        "order_index": 1,
+        "stage_index": 0,
+        "status": "feasible",
+        "time_limit_s": 213.33283226666973
+      },
+      {
+        "elapsed_s": 213.33665340021253,
+        "obj": "F3",
+        "order": [
+          "F1",
+          "F3",
+          "V"
+        ],
+        "order_index": 1,
+        "stage_index": 1,
+        "status": "time_limit",
+        "time_limit_s": 213.33198892857348
+      },
+      {
+        "elapsed_s": 231.11677720025182,
+        "obj": "V",
+        "order": [
+          "V",
+          "F1",
+          "F3"
+        ],
+        "order_index": 2,
+        "stage_index": 0,
+        "status": "feasible",
+        "time_limit_s": 231.10926596665135
+      },
+      {
+        "elapsed_s": 231.14425419969484,
+        "obj": "F1",
+        "order": [
+          "V",
+          "F1",
+          "F3"
+        ],
+        "order_index": 2,
+        "stage_index": 1,
+        "status": "time_limit",
+        "time_limit_s": 231.10858312723312
+      },
+      {
+        "elapsed_s": 256.7934209997766,
+        "obj": "V",
+        "order": [
+          "V",
+          "F3",
+          "F1"
+        ],
+        "order_index": 3,
+        "stage_index": 0,
+        "status": "feasible",
+        "time_limit_s": 256.78335113331883
+      },
+      {
+        "elapsed_s": 256.8155733998865,
+        "obj": "F3",
+        "order": [
+          "V",
+          "F3",
+          "F1"
+        ],
+        "order_index": 3,
+        "stage_index": 1,
+        "status": "time_limit",
+        "time_limit_s": 256.7820924000116
+      },
+      {
+        "elapsed_s": 12.096597200259566,
+        "obj": "F3",
+        "order": [
+          "F3",
+          "F1",
+          "V"
+        ],
+        "order_index": 4,
+        "stage_index": 0,
+        "status": "optimal",
+        "time_limit_s": 299.57352763336775
+      },
+      {
+        "elapsed_s": 357.08157159993425,
+        "obj": "F1",
+        "order": [
+          "F3",
+          "F1",
+          "V"
+        ],
+        "order_index": 4,
+        "stage_index": 1,
+        "status": "feasible",
+        "time_limit_s": 357.0689137199894
+      },
+      {
+        "elapsed_s": 357.0810842998326,
+        "obj": "V",
+        "order": [
+          "F3",
+          "F1",
+          "V"
+        ],
+        "order_index": 4,
+        "stage_index": 2,
+        "status": "time_limit",
+        "time_limit_s": 357.06574925000314
+      },
+      {
+        "elapsed_s": 11.959060200024396,
+        "obj": "F3",
+        "order": [
+          "F3",
+          "V",
+          "F1"
+        ],
+        "order_index": 5,
+        "stage_index": 0,
+        "status": "optimal",
+        "time_limit_s": 357.06063756672665
+      },
+      {
+        "elapsed_s": 529.6305802999996,
+        "obj": "V",
+        "order": [
+          "F3",
+          "V",
+          "F1"
+        ],
+        "order_index": 5,
+        "stage_index": 1,
+        "status": "feasible",
+        "time_limit_s": 529.6114262500778
+      },
+      {
+        "elapsed_s": 529.6203160001896,
+        "obj": "F1",
+        "order": [
+          "F3",
+          "V",
+          "F1"
+        ],
+        "order_index": 5,
+        "stage_index": 2,
+        "status": "time_limit",
+        "time_limit_s": 529.592272200156
+      }
+    ]
+  },
+  "model": "cp_true_std_quantized",
+  "points": [],
+  "runtime_cpu_s": 3586.90625,
+  "runtime_wall_s": 3600.877362499945,
+  "seed": null,
+  "solver": "cp_lex",
+  "status": "time_limit",
+  "termination_reason": "time_cap"
+}

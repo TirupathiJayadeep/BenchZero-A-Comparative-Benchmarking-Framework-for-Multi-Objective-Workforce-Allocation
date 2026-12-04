@@ -1,0 +1,21 @@
+{
+  "evaluations": 30000,
+  "family": "metaheuristic",
+  "instance_id": "L4",
+  "metadata": {
+    "E": 30000,
+    "archive_size": 0,
+    "final_population_feasible_fraction": 0.0,
+    "generations_completed": 300,
+    "population": 100,
+    "pymoo_version": "0.6.2"
+  },
+  "model": null,
+  "points": null,
+  "runtime_cpu_s": 277.046875,
+  "runtime_wall_s": 277.9584010001272,
+  "seed": 1,
+  "solver": "nsga2",
+  "status": "no_feasible_found",
+  "termination_reason": "eval_budget"
+}

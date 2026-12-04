@@ -1,0 +1,21 @@
+{
+  "evaluations": 30000,
+  "family": "metaheuristic",
+  "instance_id": "S3",
+  "metadata": {
+    "E": 30000,
+    "archive_size": 326,
+    "final_population_feasible_fraction": 1.0,
+    "generations_completed": 300,
+    "population": 100,
+    "pymoo_version": "0.6.2"
+  },
+  "model": null,
+  "points": null,
+  "runtime_cpu_s": 22.0,
+  "runtime_wall_s": 22.18670399999246,
+  "seed": 2,
+  "solver": "nsga3",
+  "status": "completed",
+  "termination_reason": "eval_budget"
+}

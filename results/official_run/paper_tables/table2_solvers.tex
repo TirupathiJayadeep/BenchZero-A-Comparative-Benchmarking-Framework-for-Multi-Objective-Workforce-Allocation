@@ -1,0 +1,19 @@
+\begin{table*}[t]
+\centering
+\caption{Benchmark Solver Portfolio, mechanisms, and models.}
+\label{tab:solvers}
+\begin{tabular}{llllll}
+\toprule
+Key & Solver & Family & Mechanism & Model & Guarantee \\
+\midrule
+\texttt{milp\_eps} & MILP + ε-constraint & exact & Augmented ε-constraint method with 7×7 grid on linear MAD proxy & \texttt{milp\_mad\_proxy} & \textit{optimal for model milp\_mad\_proxy only} \\
+\texttt{cp\_lex} & CP model & exact & Lexicographic constraint programming over 6 objective permutations & \texttt{cp\_true\_std\_quantized} & \textit{optimal for model cp\_true\_std\_quantized only} \\
+\texttt{greedy\_cost} & Greedy-Cost & heuristic & Cost-minimizing greedy assignment with least-loaded tie breaking & \texttt{none} & \textit{no optimality guarantee} \\
+\texttt{list\_balance} & List-Balance & heuristic & Longest-work-first priority list with least-loaded worker selection & \texttt{none} & \textit{no optimality guarantee} \\
+\texttt{nsga2} & NSGA-II & metaheuristic & Non-dominated sorting genetic algorithm II with feasibility-first domination & \texttt{none} & \textit{no optimality guarantee} \\
+\texttt{nsga3} & NSGA-III & metaheuristic & Reference-point based non-dominated sorting genetic algorithm III & \texttt{none} & \textit{no optimality guarantee} \\
+\texttt{moead} & MOEA/D & metaheuristic & Multi-objective evolutionary algorithm based on decomposition (Tchebycheff) & \texttt{none} & \textit{no optimality guarantee} \\
+\texttt{saga} & SA-GA & metaheuristic & Hybrid simulated annealing and genetic algorithm with Boltzmann acceptance & \texttt{none} & \textit{no optimality guarantee} \\
+\bottomrule
+\end{tabular}
+\end{table*}

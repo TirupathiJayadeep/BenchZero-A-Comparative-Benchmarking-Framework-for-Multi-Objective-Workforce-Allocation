@@ -1,0 +1,21 @@
+{
+  "evaluations": 30000,
+  "family": "metaheuristic",
+  "instance_id": "L2",
+  "metadata": {
+    "E": 30000,
+    "archive_size": 0,
+    "final_population_feasible_fraction": 0.0,
+    "generations_completed": 1071,
+    "population": 28,
+    "pymoo_version": "0.6.2"
+  },
+  "model": null,
+  "points": null,
+  "runtime_cpu_s": 294.984375,
+  "runtime_wall_s": 297.2487320997752,
+  "seed": 1,
+  "solver": "moead",
+  "status": "no_feasible_found",
+  "termination_reason": "eval_budget"
+}

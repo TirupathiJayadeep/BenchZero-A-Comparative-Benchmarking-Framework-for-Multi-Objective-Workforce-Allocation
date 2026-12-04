@@ -1,0 +1,16 @@
+{
+  "evaluations": null,
+  "family": "exact",
+  "instance_id": "L4",
+  "metadata": {
+    "not_run_reason": "exact_on_large=false"
+  },
+  "model": null,
+  "points": null,
+  "runtime_cpu_s": NaN,
+  "runtime_wall_s": NaN,
+  "seed": null,
+  "solver": "cp_lex",
+  "status": "not_run",
+  "termination_reason": "exact_on_large=false"
+}

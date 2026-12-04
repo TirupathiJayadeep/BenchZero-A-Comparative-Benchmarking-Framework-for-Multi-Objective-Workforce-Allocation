@@ -1,0 +1,258 @@
+{
+  "metric": "eps_plus",
+  "N": 15,
+  "k": 8,
+  "friedman": {
+    "metric": "hv_rel",
+    "N": 15,
+    "k": 8,
+    "chi2_raw": 30.661111111111126,
+    "tie_correction": 0.9293650793650794,
+    "chi2": 32.99146029035014,
+    "df": 7,
+    "p": 2.6573600084586163e-05,
+    "iman_davenport_F": 6.414245392661468,
+    "iman_davenport_p": 3.2082392460981697e-06,
+    "alpha": 0.05,
+    "scipy_agreement": false,
+    "significant": true
+  },
+  "nemenyi": {
+    "alpha": 0.05,
+    "q_range": 4.286309409349043,
+    "q_alpha": 3.030878449614413,
+    "SE": 0.8944271909999159,
+    "CD": 2.7109000979507996,
+    "groups": [
+      [
+        "milp_eps",
+        "nsga2",
+        "nsga3",
+        "list_balance",
+        "greedy_cost",
+        "saga"
+      ],
+      [
+        "list_balance",
+        "greedy_cost",
+        "saga",
+        "moead"
+      ],
+      [
+        "greedy_cost",
+        "saga",
+        "moead",
+        "cp_lex"
+      ]
+    ],
+    "post_hoc_interpretable": true,
+    "pairwise": [
+      {
+        "solver_a": "milp_eps",
+        "solver_b": "cp_lex",
+        "abs_rank_diff": 3.433333,
+        "p": 0.0031139244425820722,
+        "significant": true
+      },
+      {
+        "solver_a": "milp_eps",
+        "solver_b": "greedy_cost",
+        "abs_rank_diff": 1.066667,
+        "p": 0.9343173934155372,
+        "significant": false
+      },
+      {
+        "solver_a": "milp_eps",
+        "solver_b": "list_balance",
+        "abs_rank_diff": 0.533333,
+        "p": 0.9989323789316296,
+        "significant": false
+      },
+      {
+        "solver_a": "milp_eps",
+        "solver_b": "nsga2",
+        "abs_rank_diff": 0.133333,
+        "p": 0.999999917159138,
+        "significant": false
+      },
+      {
+        "solver_a": "milp_eps",
+        "solver_b": "nsga3",
+        "abs_rank_diff": 0.133333,
+        "p": 0.999999917159138,
+        "significant": false
+      },
+      {
+        "solver_a": "milp_eps",
+        "solver_b": "moead",
+        "abs_rank_diff": 2.9,
+        "p": 0.02613569197446719,
+        "significant": true
+      },
+      {
+        "solver_a": "milp_eps",
+        "solver_b": "saga",
+        "abs_rank_diff": 1.666667,
+        "p": 0.5762993030551156,
+        "significant": false
+      },
+      {
+        "solver_a": "cp_lex",
+        "solver_b": "greedy_cost",
+        "abs_rank_diff": 2.366667,
+        "p": 0.13965728773717956,
+        "significant": false
+      },
+      {
+        "solver_a": "cp_lex",
+        "solver_b": "list_balance",
+        "abs_rank_diff": 2.9,
+        "p": 0.02613569197446719,
+        "significant": true
+      },
+      {
+        "solver_a": "cp_lex",
+        "solver_b": "nsga2",
+        "abs_rank_diff": 3.3,
+        "p": 0.005514124736704651,
+        "significant": true
+      },
+      {
+        "solver_a": "cp_lex",
+        "solver_b": "nsga3",
+        "abs_rank_diff": 3.3,
+        "p": 0.005514124736704651,
+        "significant": true
+      },
+      {
+        "solver_a": "cp_lex",
+        "solver_b": "moead",
+        "abs_rank_diff": 0.533333,
+        "p": 0.9989323789316296,
+        "significant": false
+      },
+      {
+        "solver_a": "cp_lex",
+        "solver_b": "saga",
+        "abs_rank_diff": 1.766667,
+        "p": 0.49878104517467103,
+        "significant": false
+      },
+      {
+        "solver_a": "greedy_cost",
+        "solver_b": "list_balance",
+        "abs_rank_diff": 0.533333,
+        "p": 0.9989323789316296,
+        "significant": false
+      },
+      {
+        "solver_a": "greedy_cost",
+        "solver_b": "nsga2",
+        "abs_rank_diff": 0.933333,
+        "p": 0.9677574296721633,
+        "significant": false
+      },
+      {
+        "solver_a": "greedy_cost",
+        "solver_b": "nsga3",
+        "abs_rank_diff": 0.933333,
+        "p": 0.9677574296721633,
+        "significant": false
+      },
+      {
+        "solver_a": "greedy_cost",
+        "solver_b": "moead",
+        "abs_rank_diff": 1.833333,
+        "p": 0.4480801427621728,
+        "significant": false
+      },
+      {
+        "solver_a": "greedy_cost",
+        "solver_b": "saga",
+        "abs_rank_diff": 0.6,
+        "p": 0.9977229771912807,
+        "significant": false
+      },
+      {
+        "solver_a": "list_balance",
+        "solver_b": "nsga2",
+        "abs_rank_diff": 0.4,
+        "p": 0.9998407030907877,
+        "significant": false
+      },
+      {
+        "solver_a": "list_balance",
+        "solver_b": "nsga3",
+        "abs_rank_diff": 0.4,
+        "p": 0.9998407030907877,
+        "significant": false
+      },
+      {
+        "solver_a": "list_balance",
+        "solver_b": "moead",
+        "abs_rank_diff": 2.366667,
+        "p": 0.13965728773717956,
+        "significant": false
+      },
+      {
+        "solver_a": "list_balance",
+        "solver_b": "saga",
+        "abs_rank_diff": 1.133333,
+        "p": 0.9109961207116427,
+        "significant": false
+      },
+      {
+        "solver_a": "nsga2",
+        "solver_b": "nsga3",
+        "abs_rank_diff": 0.0,
+        "p": 1.0,
+        "significant": false
+      },
+      {
+        "solver_a": "nsga2",
+        "solver_b": "moead",
+        "abs_rank_diff": 2.766667,
+        "p": 0.04154354213972622,
+        "significant": true
+      },
+      {
+        "solver_a": "nsga2",
+        "solver_b": "saga",
+        "abs_rank_diff": 1.533333,
+        "p": 0.6779304542466853,
+        "significant": false
+      },
+      {
+        "solver_a": "nsga3",
+        "solver_b": "moead",
+        "abs_rank_diff": 2.766667,
+        "p": 0.04154354213972622,
+        "significant": true
+      },
+      {
+        "solver_a": "nsga3",
+        "solver_b": "saga",
+        "abs_rank_diff": 1.533333,
+        "p": 0.6779304542466853,
+        "significant": false
+      },
+      {
+        "solver_a": "moead",
+        "solver_b": "saga",
+        "abs_rank_diff": 1.233333,
+        "p": 0.867126672773688,
+        "significant": false
+      }
+    ],
+    "mean_ranks": {
+      "milp_eps": 3.2666666666666666,
+      "cp_lex": 6.7,
+      "greedy_cost": 4.333333333333333,
+      "list_balance": 3.8,
+      "nsga2": 3.4,
+      "nsga3": 3.4,
+      "moead": 6.166666666666667,
+      "saga": 4.933333333333334
+    }
+  }
+}

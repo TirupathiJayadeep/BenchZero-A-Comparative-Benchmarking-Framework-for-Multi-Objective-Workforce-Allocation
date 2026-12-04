@@ -1,0 +1,760 @@
+{
+  "evaluations": null,
+  "family": "exact",
+  "instance_id": "S2",
+  "metadata": {
+    "grid_size": 49,
+    "payoff": [
+      [
+        523.3800176607249,
+        5.160666717897824,
+        3.2234921657635427
+      ],
+      [
+        2177.7223457688856,
+        0.3354421131513634,
+        0.6208145831422209
+      ],
+      [
+        3067.489064421085,
+        3.4161339653521536,
+        0.0
+      ]
+    ],
+    "ranges": [
+      2544.10904676036,
+      4.82522460474646,
+      3.2234921657635427
+    ],
+    "scipy_version": "1.16.3",
+    "solver_threads_note": "HiGHS automatic multi-threading (os.cpu_count = 12)"
+  },
+  "model": "milp_mad_proxy",
+  "points": [
+    {
+      "dual_bound": 523.3800176607249,
+      "eps": null,
+      "mip_gap": 0.0,
+      "objective": 523.3800176607249,
+      "order": null,
+      "point_id": "payoff_f1",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.13762440020218492
+    },
+    {
+      "dual_bound": 0.3354421131513623,
+      "eps": null,
+      "mip_gap": 0.0,
+      "objective": 0.3354421131513623,
+      "order": null,
+      "point_id": "payoff_mad",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 19.33788110036403
+    },
+    {
+      "dual_bound": 0.0,
+      "eps": null,
+      "mip_gap": 0.0,
+      "objective": 0.0,
+      "order": null,
+      "point_id": "payoff_f3",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.004576600156724453
+    },
+    {
+      "dual_bound": null,
+      "eps": [
+        0.3354421131513634,
+        0.0
+      ],
+      "mip_gap": null,
+      "objective": null,
+      "order": null,
+      "point_id": "pt_0",
+      "status": "infeasible",
+      "termination": "infeasible",
+      "wall_s": 0.5750086000189185
+    },
+    {
+      "dual_bound": null,
+      "eps": [
+        0.3354421131513634,
+        0.5372486942939237
+      ],
+      "mip_gap": null,
+      "objective": null,
+      "order": null,
+      "point_id": "pt_1",
+      "status": "infeasible",
+      "termination": "infeasible",
+      "wall_s": 10.123451200313866
+    },
+    {
+      "dual_bound": 0.8558455007702994,
+      "eps": [
+        0.3354421131513634,
+        1.0744973885878475
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.8558455007702994,
+      "order": null,
+      "point_id": "pt_2",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 1.8295203000307083
+    },
+    {
+      "dual_bound": 0.8556788341036328,
+      "eps": [
+        0.3354421131513634,
+        1.6117460828817713
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.8556788341036328,
+      "order": null,
+      "point_id": "pt_3",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 1.5618950999341905
+    },
+    {
+      "dual_bound": 0.8555121674369661,
+      "eps": [
+        0.3354421131513634,
+        2.148994777175695
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.8555121674369661,
+      "order": null,
+      "point_id": "pt_4",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 1.2530088000930846
+    },
+    {
+      "dual_bound": 0.8553455007702995,
+      "eps": [
+        0.3354421131513634,
+        2.686243471469619
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.8553455007702995,
+      "order": null,
+      "point_id": "pt_5",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 1.6871239002794027
+    },
+    {
+      "dual_bound": 0.8551788341036327,
+      "eps": [
+        0.3354421131513634,
+        3.2234921657635427
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.8551788341036327,
+      "order": null,
+      "point_id": "pt_6",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 1.014445099979639
+    },
+    {
+      "dual_bound": 0.7844190135999684,
+      "eps": [
+        1.1396462139424401,
+        0.0
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.7844190135999684,
+      "order": null,
+      "point_id": "pt_7",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 1.7512250002473593
+    },
+    {
+      "dual_bound": 0.6401667704065188,
+      "eps": [
+        1.1396462139424401,
+        0.5372486942939237
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.6401667704065188,
+      "order": null,
+      "point_id": "pt_8",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 11.756239700131118
+    },
+    {
+      "dual_bound": 0.6351861768970302,
+      "eps": [
+        1.1396462139424401,
+        1.0744973885878475
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.6351861768970302,
+      "order": null,
+      "point_id": "pt_9",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 20.470203300006688
+    },
+    {
+      "dual_bound": 0.635019510230363,
+      "eps": [
+        1.1396462139424401,
+        1.6117460828817713
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.635019510230363,
+      "order": null,
+      "point_id": "pt_10",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 7.656183199957013
+    },
+    {
+      "dual_bound": 0.6348528435636968,
+      "eps": [
+        1.1396462139424401,
+        2.148994777175695
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.6348528435636968,
+      "order": null,
+      "point_id": "pt_11",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 5.96787380008027
+    },
+    {
+      "dual_bound": 0.6346861768970301,
+      "eps": [
+        1.1396462139424401,
+        2.686243471469619
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.6346861768970301,
+      "order": null,
+      "point_id": "pt_12",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 6.2897461000829935
+    },
+    {
+      "dual_bound": 0.6345195102303636,
+      "eps": [
+        1.1396462139424401,
+        3.2234921657635427
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.6345195102303636,
+      "order": null,
+      "point_id": "pt_13",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 5.081045300234109
+    },
+    {
+      "dual_bound": 0.6872592848806075,
+      "eps": [
+        1.9438503147335169,
+        0.0
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.6872592848806075,
+      "order": null,
+      "point_id": "pt_14",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.1965962997637689
+    },
+    {
+      "dual_bound": 0.4904352175013489,
+      "eps": [
+        1.9438503147335169,
+        0.5372486942939237
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.4904352175013489,
+      "order": null,
+      "point_id": "pt_15",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.3009868999943137
+    },
+    {
+      "dual_bound": 0.429438172648082,
+      "eps": [
+        1.9438503147335169,
+        1.0744973885878475
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.429438172648082,
+      "order": null,
+      "point_id": "pt_16",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.5832846998237073
+    },
+    {
+      "dual_bound": 0.41679170371675633,
+      "eps": [
+        1.9438503147335169,
+        1.6117460828817713
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.41679170371675633,
+      "order": null,
+      "point_id": "pt_17",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 1.9787983996793628
+    },
+    {
+      "dual_bound": 0.39153394485837856,
+      "eps": [
+        1.9438503147335169,
+        2.148994777175695
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.39153394485837856,
+      "order": null,
+      "point_id": "pt_18",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 2.079280899837613
+    },
+    {
+      "dual_bound": 0.3913672781917119,
+      "eps": [
+        1.9438503147335169,
+        2.686243471469619
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.3913672781917119,
+      "order": null,
+      "point_id": "pt_19",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 1.5711006997153163
+    },
+    {
+      "dual_bound": 0.39120061152504526,
+      "eps": [
+        1.9438503147335169,
+        3.2234921657635427
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.39120061152504526,
+      "order": null,
+      "point_id": "pt_20",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 1.0538523998111486
+    },
+    {
+      "dual_bound": 0.6425911417052841,
+      "eps": [
+        2.7480544155245936,
+        0.0
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.6425911417052841,
+      "order": null,
+      "point_id": "pt_21",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.3138765003532171
+    },
+    {
+      "dual_bound": 0.4608124159156291,
+      "eps": [
+        2.7480544155245936,
+        0.5372486942939237
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.4608124159156291,
+      "order": null,
+      "point_id": "pt_22",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.6101987999863923
+    },
+    {
+      "dual_bound": 0.4010345036642715,
+      "eps": [
+        2.7480544155245936,
+        1.0744973885878475
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.4010345036642715,
+      "order": null,
+      "point_id": "pt_23",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.41729949973523617
+    },
+    {
+      "dual_bound": 0.36759023663998697,
+      "eps": [
+        2.7480544155245936,
+        1.6117460828817713
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.36759023663998697,
+      "order": null,
+      "point_id": "pt_24",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 1.4238420999608934
+    },
+    {
+      "dual_bound": 0.3298692443838398,
+      "eps": [
+        2.7480544155245936,
+        2.148994777175695
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.3298692443838398,
+      "order": null,
+      "point_id": "pt_25",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 1.2682233001105487
+    },
+    {
+      "dual_bound": 0.3057888116048289,
+      "eps": [
+        2.7480544155245936,
+        2.686243471469619
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.3057888116048289,
+      "order": null,
+      "point_id": "pt_26",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.5836032996885478
+    },
+    {
+      "dual_bound": 0.2994751827217248,
+      "eps": [
+        2.7480544155245936,
+        3.2234921657635427
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.2994751827217248,
+      "order": null,
+      "point_id": "pt_27",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.18772159982472658
+    },
+    {
+      "dual_bound": 0.6102791146843798,
+      "eps": [
+        3.5522585163156704,
+        0.0
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.6102791146843798,
+      "order": null,
+      "point_id": "pt_28",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.022001900244504213
+    },
+    {
+      "dual_bound": 0.4444944501863634,
+      "eps": [
+        3.5522585163156704,
+        0.5372486942939237
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.4444944501863634,
+      "order": null,
+      "point_id": "pt_29",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.20701059978455305
+    },
+    {
+      "dual_bound": 0.362297651518978,
+      "eps": [
+        3.5522585163156704,
+        1.0744973885878475
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.362297651518978,
+      "order": null,
+      "point_id": "pt_30",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.27324740029871464
+    },
+    {
+      "dual_bound": 0.3171116248385654,
+      "eps": [
+        3.5522585163156704,
+        1.6117460828817713
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.3171116248385654,
+      "order": null,
+      "point_id": "pt_31",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.2795676002278924
+    },
+    {
+      "dual_bound": 0.2906613669749876,
+      "eps": [
+        3.5522585163156704,
+        2.148994777175695
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.2906613669749876,
+      "order": null,
+      "point_id": "pt_32",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.5980499996803701
+    },
+    {
+      "dual_bound": 0.2607618238770826,
+      "eps": [
+        3.5522585163156704,
+        2.686243471469619
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.2607618238770826,
+      "order": null,
+      "point_id": "pt_33",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.24531779997050762
+    },
+    {
+      "dual_bound": 0.26059515721040855,
+      "eps": [
+        3.5522585163156704,
+        3.2234921657635427
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.26059515721040855,
+      "order": null,
+      "point_id": "pt_34",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.32358339987695217
+    },
+    {
+      "dual_bound": 0.6101124480177131,
+      "eps": [
+        4.3564626171067475,
+        0.0
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.6101124480177131,
+      "order": null,
+      "point_id": "pt_35",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.01533439988270402
+    },
+    {
+      "dual_bound": 0.4311793357177375,
+      "eps": [
+        4.3564626171067475,
+        0.5372486942939237
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.43117933571773753,
+      "order": null,
+      "point_id": "pt_36",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.038883000146597624
+    },
+    {
+      "dual_bound": 0.35594533798281164,
+      "eps": [
+        4.3564626171067475,
+        1.0744973885878475
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.35594533798281164,
+      "order": null,
+      "point_id": "pt_37",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.13106709998100996
+    },
+    {
+      "dual_bound": 0.30282306749048393,
+      "eps": [
+        4.3564626171067475,
+        1.6117460828817713
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.30282306749048393,
+      "order": null,
+      "point_id": "pt_38",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.26064669992774725
+    },
+    {
+      "dual_bound": 0.25862199325219576,
+      "eps": [
+        4.3564626171067475,
+        2.148994777175695
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.25862199325219576,
+      "order": null,
+      "point_id": "pt_39",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.14837770024314523
+    },
+    {
+      "dual_bound": 0.23448959303228703,
+      "eps": [
+        4.3564626171067475,
+        2.686243471469619
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.23448959303228703,
+      "order": null,
+      "point_id": "pt_40",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.1849214998073876
+    },
+    {
+      "dual_bound": 0.22966143915418694,
+      "eps": [
+        4.3564626171067475,
+        3.2234921657635427
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.22966143915418694,
+      "order": null,
+      "point_id": "pt_41",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.18905009981244802
+    },
+    {
+      "dual_bound": 0.6099457813510464,
+      "eps": [
+        5.160666717897824,
+        0.0
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.6099457813510464,
+      "order": null,
+      "point_id": "pt_42",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.01524330023676157
+    },
+    {
+      "dual_bound": 0.43101266905107083,
+      "eps": [
+        5.160666717897824,
+        0.5372486942939237
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.4310126690510709,
+      "order": null,
+      "point_id": "pt_43",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.0386970997788012
+    },
+    {
+      "dual_bound": 0.3557786713161451,
+      "eps": [
+        5.160666717897824,
+        1.0744973885878475
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.3557786713161451,
+      "order": null,
+      "point_id": "pt_44",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.11832949984818697
+    },
+    {
+      "dual_bound": 0.2894014139376991,
+      "eps": [
+        5.160666717897824,
+        1.6117460828817713
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.2894014139376991,
+      "order": null,
+      "point_id": "pt_45",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.0668553002178669
+    },
+    {
+      "dual_bound": 0.2527065497973771,
+      "eps": [
+        5.160666717897824,
+        2.148994777175695
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.2527065497973771,
+      "order": null,
+      "point_id": "pt_46",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.08123130025342107
+    },
+    {
+      "dual_bound": 0.21246965415017,
+      "eps": [
+        5.160666717897824,
+        2.686243471469619
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.21246965415017,
+      "order": null,
+      "point_id": "pt_47",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.0035635000094771385
+    },
+    {
+      "dual_bound": 0.20572232087582534,
+      "eps": [
+        5.160666717897824,
+        3.2234921657635427
+      ],
+      "mip_gap": 0.0,
+      "objective": 0.20572232087582534,
+      "order": null,
+      "point_id": "pt_48",
+      "status": "optimal",
+      "termination": "optimal",
+      "wall_s": 0.005138400010764599
+    }
+  ],
+  "runtime_cpu_s": 115.171875,
+  "runtime_wall_s": 112.35119180008769,
+  "seed": null,
+  "solver": "milp_eps",
+  "status": "completed",
+  "termination_reason": "all_points_done"
+}

@@ -1,0 +1,16 @@
+{
+  "evaluations": 1,
+  "family": "heuristic",
+  "instance_id": "M5",
+  "metadata": {
+    "understaffed_tasks": []
+  },
+  "model": null,
+  "points": null,
+  "runtime_cpu_s": 0.03125,
+  "runtime_wall_s": 0.044105599634349346,
+  "seed": null,
+  "solver": "list_balance",
+  "status": "completed",
+  "termination_reason": "heuristic_complete"
+}

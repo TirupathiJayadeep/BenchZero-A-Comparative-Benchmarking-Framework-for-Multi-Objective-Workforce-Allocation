@@ -1,0 +1,21 @@
+{
+  "evaluations": 30000,
+  "family": "metaheuristic",
+  "instance_id": "M3",
+  "metadata": {
+    "E": 30000,
+    "archive_size": 112,
+    "final_population_feasible_fraction": 1.0,
+    "generations_completed": 1071,
+    "population": 28,
+    "pymoo_version": "0.6.2"
+  },
+  "model": null,
+  "points": null,
+  "runtime_cpu_s": 178.9375,
+  "runtime_wall_s": 179.67608219990507,
+  "seed": 3,
+  "solver": "moead",
+  "status": "completed",
+  "termination_reason": "eval_budget"
+}

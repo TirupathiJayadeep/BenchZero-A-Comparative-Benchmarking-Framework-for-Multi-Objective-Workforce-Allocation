@@ -145,9 +145,9 @@ No ORCID IDs present in original; none added (not required by original submissio
 
 ### F. Repository URL Integration
 
-- Integrated public GitHub repository link (`https://github.com/TirupathiJayadeep/BenchZero`) into Section 8 (Conclusion and Future Work).
+- Integrated public GitHub repository link (`https://github.com/TirupathiJayadeep/BenchZero-A-Comparative-Benchmarking-Framework-for-Multi-Objective-Workforce-Allocation`) into Section 8 (Conclusion and Future Work).
 - Inserted formal **Data and Code Availability** section immediately preceding References.
-- Configured local Git remote `origin` pointing to `https://github.com/TirupathiJayadeep/BenchZero.git`.
+- Configured local Git remote `origin` pointing to `https://github.com/TirupathiJayadeep/BenchZero-A-Comparative-Benchmarking-Framework-for-Multi-Objective-Workforce-Allocation.git`.
 
 ---
 
@@ -244,7 +244,7 @@ No ORCID IDs present in original; none added (not required by original submissio
 
 4. **Table 3 LaTeX format**: The `table3_metrics.tex` official table includes ± standard deviations for all HV values. The Word table was updated with these values but Word's column widths may need adjustment in final typeset. Use `table3_metrics.tex` directly for LaTeX submission.
 
-5. **BenchZero GitHub repository URL [RESOLVED]**: The public repository URL has been provided and integrated into Section 8 and the Data and Code Availability statement of `BenchZero_final.docx`: `https://github.com/TirupathiJayadeep/BenchZero.git`. Remote `origin` has also been configured in the local Git repository.
+5. **BenchZero GitHub repository URL [RESOLVED]**: The public repository URL has been provided and integrated into Section 8 and the Data and Code Availability statement of `BenchZero_final.docx`: `https://github.com/TirupathiJayadeep/BenchZero-A-Comparative-Benchmarking-Framework-for-Multi-Objective-Workforce-Allocation.git`. Remote `origin` has also been configured in the local Git repository.
 
 ---
 

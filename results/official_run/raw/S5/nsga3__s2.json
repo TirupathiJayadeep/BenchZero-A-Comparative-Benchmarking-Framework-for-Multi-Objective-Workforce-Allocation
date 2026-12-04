@@ -1,0 +1,21 @@
+{
+  "evaluations": 30000,
+  "family": "metaheuristic",
+  "instance_id": "S5",
+  "metadata": {
+    "E": 30000,
+    "archive_size": 458,
+    "final_population_feasible_fraction": 1.0,
+    "generations_completed": 300,
+    "population": 100,
+    "pymoo_version": "0.6.2"
+  },
+  "model": null,
+  "points": null,
+  "runtime_cpu_s": 15.46875,
+  "runtime_wall_s": 15.47842779988423,
+  "seed": 2,
+  "solver": "nsga3",
+  "status": "completed",
+  "termination_reason": "eval_budget"
+}

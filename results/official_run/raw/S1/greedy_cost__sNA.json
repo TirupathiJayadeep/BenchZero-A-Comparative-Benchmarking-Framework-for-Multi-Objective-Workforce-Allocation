@@ -1,0 +1,16 @@
+{
+  "evaluations": 1,
+  "family": "heuristic",
+  "instance_id": "S1",
+  "metadata": {
+    "understaffed_tasks": []
+  },
+  "model": null,
+  "points": null,
+  "runtime_cpu_s": 0.0,
+  "runtime_wall_s": 6.930017843842506e-05,
+  "seed": null,
+  "solver": "greedy_cost",
+  "status": "completed",
+  "termination_reason": "heuristic_complete"
+}

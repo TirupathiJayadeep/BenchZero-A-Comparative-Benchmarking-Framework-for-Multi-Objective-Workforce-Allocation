@@ -1,0 +1,21 @@
+{
+  "evaluations": 21037,
+  "family": "metaheuristic",
+  "instance_id": "L3",
+  "metadata": {
+    "E": 30000,
+    "archive_size": 0,
+    "final_population_feasible_fraction": 0.0,
+    "generations_completed": 751,
+    "population": 28,
+    "pymoo_version": "0.6.2"
+  },
+  "model": null,
+  "points": null,
+  "runtime_cpu_s": 344.34375,
+  "runtime_wall_s": 10530.821473399643,
+  "seed": 2,
+  "solver": "moead",
+  "status": "time_limit",
+  "termination_reason": "time_cap"
+}

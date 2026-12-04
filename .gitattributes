@@ -1,0 +1,2 @@
+# Preserve exact bytes/line endings in immutable official benchmark artifacts
+results/official_run/** -text

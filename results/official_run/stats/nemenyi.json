@@ -1,0 +1,34 @@
+{
+  "alpha": 0.05,
+  "q_range": 4.286309409349043,
+  "q_alpha": 3.030878449614413,
+  "SE": 0.8944271909999159,
+  "CD": 2.7109000979507996,
+  "groups": [
+    [
+      "nsga3",
+      "milp_eps",
+      "nsga2",
+      "list_balance",
+      "saga",
+      "greedy_cost"
+    ],
+    [
+      "saga",
+      "greedy_cost",
+      "moead",
+      "cp_lex"
+    ]
+  ],
+  "post_hoc_interpretable": true,
+  "mean_ranks": {
+    "milp_eps": 3.2666666666666666,
+    "cp_lex": 6.633333333333334,
+    "greedy_cost": 5.4,
+    "list_balance": 3.466666666666667,
+    "nsga2": 3.2666666666666666,
+    "nsga3": 3.066666666666667,
+    "moead": 6.233333333333333,
+    "saga": 4.666666666666667
+  }
+}

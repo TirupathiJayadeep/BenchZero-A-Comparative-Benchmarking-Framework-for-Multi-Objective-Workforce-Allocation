@@ -1,0 +1,16 @@
+{
+  "evaluations": 1,
+  "family": "heuristic",
+  "instance_id": "S4",
+  "metadata": {
+    "understaffed_tasks": []
+  },
+  "model": null,
+  "points": null,
+  "runtime_cpu_s": 0.0,
+  "runtime_wall_s": 0.00750030000017432,
+  "seed": null,
+  "solver": "list_balance",
+  "status": "completed",
+  "termination_reason": "heuristic_complete"
+}

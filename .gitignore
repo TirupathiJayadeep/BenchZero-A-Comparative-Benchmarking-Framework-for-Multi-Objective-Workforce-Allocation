@@ -1,7 +1,8 @@
 # BenchZero .gitignore
 
-# Results (large, regenerable)
-results/
+# Results (ignore regenerable/smoke runs, keep official benchmark artifacts)
+results/*
+!results/official_run/
 
 # Python bytecode
 __pycache__/

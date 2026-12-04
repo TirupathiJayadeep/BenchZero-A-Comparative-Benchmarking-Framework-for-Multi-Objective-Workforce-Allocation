@@ -1,0 +1,72 @@
+{
+  "N": 15,
+  "alpha": 0.05,
+  "friedman_chi2": 39.09377664109128,
+  "friedman_p": 1.8755909023243119e-06,
+  "friedman_significant": true,
+  "iman_davenport_F": 8.304418688880862,
+  "iman_davenport_p": 6.239942745415691e-08,
+  "improvement_nsga3_vs_nsga2": {
+    "mean_percent": 38.044116,
+    "median_percent": -1.945335,
+    "n_instances_nsga3_better": 6,
+    "n_instances_valid": 13,
+    "per_instance_percent": [
+      -2.103325,
+      -2.248175,
+      1.367391,
+      1.368166,
+      -1.945335,
+      -4.851951,
+      -23.836365,
+      12.63778,
+      213.689708,
+      300.584687,
+      -18.939422,
+      29.017914,
+      null,
+      null,
+      -10.167568
+    ],
+    "per_regime_mean_percent": {
+      "large": -0.029692,
+      "medium": 99.644772,
+      "small": -0.712256
+    }
+  },
+  "k": 8,
+  "mean_ranks": {
+    "cp_lex": 6.633333,
+    "greedy_cost": 5.4,
+    "list_balance": 3.466667,
+    "milp_eps": 3.266667,
+    "moead": 6.233333,
+    "nsga2": 3.266667,
+    "nsga3": 3.066667,
+    "saga": 4.666667
+  },
+  "n_imputed_cells": 0,
+  "nemenyi_CD": 2.7109000979507996,
+  "nemenyi_groups": [
+    [
+      "nsga3",
+      "milp_eps",
+      "nsga2",
+      "list_balance",
+      "saga",
+      "greedy_cost"
+    ],
+    [
+      "saga",
+      "greedy_cost",
+      "moead",
+      "cp_lex"
+    ]
+  ],
+  "post_hoc_interpretable": true,
+  "sensitivity_S1_agrees": false,
+  "sensitivity_S2_agrees": false,
+  "smoke_run": false,
+  "supplementary_eps_plus_significant": true,
+  "supplementary_igd_plus_significant": true
+}

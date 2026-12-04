@@ -1,0 +1,358 @@
+{
+  "config": {
+    "cp_random_seed": 0,
+    "cp_workers": 1,
+    "das_dennis_partitions": 6,
+    "eps_delta": 0.001,
+    "eps_grid_size": 7,
+    "exact_budget_seconds": 3600.0,
+    "exact_on_large": false,
+    "feas_tol": 1e-09,
+    "friedman_alpha": 0.05,
+    "hv_ref_offset": 1.1,
+    "job_order_seed": 20260101,
+    "lambda_penalty": 1.0,
+    "meta_budget_seconds": 600.0,
+    "meta_max_evaluations": 30000,
+    "meta_population": 100,
+    "mip_rel_gap": 1e-06,
+    "moead_neighbours": 15,
+    "moead_nr": 2,
+    "moead_prob_neighbor_mating": 0.9,
+    "parallel_workers": 1,
+    "payoff_fraction": 0.1,
+    "physical_cores": null,
+    "pm_eta": 20.0,
+    "profiles": {
+      "smoke": {
+        "exact_budget_seconds": 60.0,
+        "instance_ids": [
+          "S1",
+          "S2",
+          "M1"
+        ],
+        "meta_budget_seconds": 30.0,
+        "meta_max_evaluations": 2000,
+        "parallel_workers": 1,
+        "stochastic_seeds": [
+          1
+        ]
+      }
+    },
+    "quant_cost_scale": 100,
+    "quant_skill_scale": 1000,
+    "quant_time_scale": 100,
+    "saga_T0": 0.1,
+    "saga_alpha": 0.95,
+    "sbx_eta": 15.0,
+    "sbx_pc": 0.9,
+    "schema_version": 1,
+    "stochastic_seeds": [
+      1,
+      2,
+      3
+    ]
+  },
+  "instances": [
+    {
+      "K": 5,
+      "avail_density": 0.9,
+      "config": {
+        "K": 5,
+        "id": "S1",
+        "m": 3,
+        "n": 10,
+        "rho_avail": 0.9,
+        "seed": 42,
+        "sigma_demand": 0.2,
+        "sigma_skill": 0.3
+      },
+      "fingerprint": "2c202b572cfe09cb69fc3c3ad389e52924fe56b928c1d80691a54c9b23fb090f",
+      "id": "S1",
+      "m": 3,
+      "n": 10,
+      "regime": "small",
+      "seed": 42
+    },
+    {
+      "K": 5,
+      "avail_density": 0.78,
+      "config": {
+        "K": 5,
+        "id": "S2",
+        "m": 5,
+        "n": 10,
+        "rho_avail": 0.8,
+        "seed": 43,
+        "sigma_demand": 0.5,
+        "sigma_skill": 0.6
+      },
+      "fingerprint": "d5260fef1c3b5b0f92a4c0f7b533810dcd2a806a867b48fc9179a28e1aa922a2",
+      "id": "S2",
+      "m": 5,
+      "n": 10,
+      "regime": "small",
+      "seed": 43
+    },
+    {
+      "K": 5,
+      "avail_density": 0.735,
+      "config": {
+        "K": 5,
+        "id": "S3",
+        "m": 8,
+        "n": 25,
+        "rho_avail": 0.7,
+        "seed": 44,
+        "sigma_demand": 0.5,
+        "sigma_skill": 0.3
+      },
+      "fingerprint": "659f0fc70a3f2076fd44a97c3a6c7e682228a012152058e442079c07ef8f20d2",
+      "id": "S3",
+      "m": 8,
+      "n": 25,
+      "regime": "small",
+      "seed": 44
+    },
+    {
+      "K": 5,
+      "avail_density": 0.5666666666666667,
+      "config": {
+        "K": 5,
+        "id": "S4",
+        "m": 12,
+        "n": 25,
+        "rho_avail": 0.6,
+        "seed": 45,
+        "sigma_demand": 0.8,
+        "sigma_skill": 0.9
+      },
+      "fingerprint": "fd05ab5e63c907b174cc4bfca7cc2b14db12c6b9ac627ee0379058bcd9ca17c7",
+      "id": "S4",
+      "m": 12,
+      "n": 25,
+      "regime": "small",
+      "seed": 45
+    },
+    {
+      "K": 5,
+      "avail_density": 0.6853333333333333,
+      "config": {
+        "K": 5,
+        "id": "S5",
+        "m": 15,
+        "n": 50,
+        "rho_avail": 0.7,
+        "seed": 46,
+        "sigma_demand": 0.5,
+        "sigma_skill": 0.6
+      },
+      "fingerprint": "66bfd75a10bb12bb2dfb637ee688c46cdde7f5c7218a0f5c8e92a15b9b013d57",
+      "id": "S5",
+      "m": 15,
+      "n": 50,
+      "regime": "small",
+      "seed": 46
+    },
+    {
+      "K": 5,
+      "avail_density": 0.8805,
+      "config": {
+        "K": 5,
+        "id": "M1",
+        "m": 20,
+        "n": 100,
+        "rho_avail": 0.9,
+        "seed": 47,
+        "sigma_demand": 0.2,
+        "sigma_skill": 0.3
+      },
+      "fingerprint": "0b8eb205aa4ff82c7756a5f5f8f994546947d928ceb483f49bfa51163b0361a0",
+      "id": "M1",
+      "m": 20,
+      "n": 100,
+      "regime": "medium",
+      "seed": 47
+    },
+    {
+      "K": 5,
+      "avail_density": 0.686,
+      "config": {
+        "K": 5,
+        "id": "M2",
+        "m": 25,
+        "n": 100,
+        "rho_avail": 0.7,
+        "seed": 48,
+        "sigma_demand": 0.5,
+        "sigma_skill": 0.6
+      },
+      "fingerprint": "ca3ed75c89e82e3e692fe2d2d33ff0acb708692f72f33ce8c6fab65020b1a78d",
+      "id": "M2",
+      "m": 25,
+      "n": 100,
+      "regime": "medium",
+      "seed": 48
+    },
+    {
+      "K": 5,
+      "avail_density": 0.5994,
+      "config": {
+        "K": 5,
+        "id": "M3",
+        "m": 25,
+        "n": 200,
+        "rho_avail": 0.6,
+        "seed": 49,
+        "sigma_demand": 0.8,
+        "sigma_skill": 0.9
+      },
+      "fingerprint": "54597e534185447c06191617b373f9b5818449e68b57c402b0cf8766156eccfc",
+      "id": "M3",
+      "m": 25,
+      "n": 200,
+      "regime": "medium",
+      "seed": 49
+    },
+    {
+      "K": 5,
+      "avail_density": 0.7966666666666666,
+      "config": {
+        "K": 5,
+        "id": "M4",
+        "m": 30,
+        "n": 200,
+        "rho_avail": 0.8,
+        "seed": 50,
+        "sigma_demand": 0.5,
+        "sigma_skill": 0.6
+      },
+      "fingerprint": "4ecdf01b891e08c71b65532f58136acf92b8bc4ef607d13489cbcfe6f1539340",
+      "id": "M4",
+      "m": 30,
+      "n": 200,
+      "regime": "medium",
+      "seed": 50
+    },
+    {
+      "K": 5,
+      "avail_density": 0.495875,
+      "config": {
+        "K": 5,
+        "id": "M5",
+        "m": 40,
+        "n": 200,
+        "rho_avail": 0.5,
+        "seed": 51,
+        "sigma_demand": 0.8,
+        "sigma_skill": 0.3
+      },
+      "fingerprint": "b9294aff59dc98244f14ed8910b7964e439d46809ee130450e092cb300fda706",
+      "id": "M5",
+      "m": 40,
+      "n": 200,
+      "regime": "medium",
+      "seed": 51
+    },
+    {
+      "K": 5,
+      "avail_density": 0.7005555555555556,
+      "config": {
+        "K": 5,
+        "id": "L1",
+        "m": 30,
+        "n": 300,
+        "rho_avail": 0.7,
+        "seed": 52,
+        "sigma_demand": 0.5,
+        "sigma_skill": 0.6
+      },
+      "fingerprint": "9bacf048b7db6f5ec13dd01a0721f143eb634edebe70ec35317adde3d24dea48",
+      "id": "L1",
+      "m": 30,
+      "n": 300,
+      "regime": "large",
+      "seed": 52
+    },
+    {
+      "K": 5,
+      "avail_density": 0.6005714285714285,
+      "config": {
+        "K": 5,
+        "id": "L2",
+        "m": 35,
+        "n": 300,
+        "rho_avail": 0.6,
+        "seed": 53,
+        "sigma_demand": 0.2,
+        "sigma_skill": 0.9
+      },
+      "fingerprint": "c9a45e41e710a22b49b20d0b13d7d63e04ede8383fe8f36d0045f569e94edf7b",
+      "id": "L2",
+      "m": 35,
+      "n": 300,
+      "regime": "large",
+      "seed": 53
+    },
+    {
+      "K": 5,
+      "avail_density": 0.9036571428571428,
+      "config": {
+        "K": 5,
+        "id": "L3",
+        "m": 35,
+        "n": 500,
+        "rho_avail": 0.9,
+        "seed": 54,
+        "sigma_demand": 0.5,
+        "sigma_skill": 0.3
+      },
+      "fingerprint": "016f62645d6b5892bb7258a7ff2d27d53811eb6979e8b065936f54565c29b923",
+      "id": "L3",
+      "m": 35,
+      "n": 500,
+      "regime": "large",
+      "seed": 54
+    },
+    {
+      "K": 5,
+      "avail_density": 0.69745,
+      "config": {
+        "K": 5,
+        "id": "L4",
+        "m": 40,
+        "n": 500,
+        "rho_avail": 0.7,
+        "seed": 55,
+        "sigma_demand": 0.8,
+        "sigma_skill": 0.6
+      },
+      "fingerprint": "3f291ef8ded82f83cacaa1b5767b472732d95173450d2f53e2f1b2449c1a3b91",
+      "id": "L4",
+      "m": 40,
+      "n": 500,
+      "regime": "large",
+      "seed": 55
+    },
+    {
+      "K": 5,
+      "avail_density": 0.50105,
+      "config": {
+        "K": 5,
+        "id": "L5",
+        "m": 40,
+        "n": 500,
+        "rho_avail": 0.5,
+        "seed": 56,
+        "sigma_demand": 0.5,
+        "sigma_skill": 0.9
+      },
+      "fingerprint": "7320d2f75b1f2c7d5a9f916abf5e7aa1a44f6d7cce595d46511453db15974e1c",
+      "id": "L5",
+      "m": 40,
+      "n": 500,
+      "regime": "large",
+      "seed": 56
+    }
+  ]
+}

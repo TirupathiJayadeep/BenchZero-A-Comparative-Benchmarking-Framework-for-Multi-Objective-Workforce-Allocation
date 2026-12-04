@@ -1,0 +1,9 @@
+solver,mean_rank,order,display_name,family
+nsga3,3.066666666666667,1,NSGA-III,metaheuristic
+milp_eps,3.2666666666666666,2,MILP + ε-constraint,exact
+nsga2,3.2666666666666666,2,NSGA-II,metaheuristic
+list_balance,3.466666666666667,4,List-Balance,heuristic
+saga,4.666666666666667,5,SA-GA,metaheuristic
+greedy_cost,5.4,6,Greedy-Cost,heuristic
+moead,6.233333333333333,7,MOEA/D,metaheuristic
+cp_lex,6.633333333333334,8,CP model,exact

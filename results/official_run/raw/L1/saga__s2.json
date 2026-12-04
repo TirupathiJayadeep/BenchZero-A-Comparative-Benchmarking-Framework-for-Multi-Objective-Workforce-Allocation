@@ -1,0 +1,21 @@
+{
+  "evaluations": 30000,
+  "family": "metaheuristic",
+  "instance_id": "L1",
+  "metadata": {
+    "E": 30000,
+    "archive_size": 1,
+    "final_population_feasible_fraction": 0.01,
+    "generations_completed": 299,
+    "population": 100,
+    "pymoo_version": "0.6.2"
+  },
+  "model": null,
+  "points": null,
+  "runtime_cpu_s": 122.578125,
+  "runtime_wall_s": 123.16250619990751,
+  "seed": 2,
+  "solver": "saga",
+  "status": "completed",
+  "termination_reason": "eval_budget"
+}

@@ -1,0 +1,16 @@
+{
+  "evaluations": 1,
+  "family": "heuristic",
+  "instance_id": "L3",
+  "metadata": {
+    "understaffed_tasks": []
+  },
+  "model": null,
+  "points": null,
+  "runtime_cpu_s": 0.0625,
+  "runtime_wall_s": 0.056120799854397774,
+  "seed": null,
+  "solver": "list_balance",
+  "status": "completed",
+  "termination_reason": "heuristic_complete"
+}

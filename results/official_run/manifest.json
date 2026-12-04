@@ -1,0 +1,175 @@
+{
+  "approved_decisions": [
+    {
+      "date": "2026-11-16",
+      "id": "D1",
+      "status": "APPROVED WITH CHANGES: approve the aggregate team-skill mismatch formula; skill values are additive contributions/capacities towards a task's total skill demand, not individual proficiency percentages; documentation and paper must define this assumption and state that surplus in one skill cannot compensate a shortage in another; update worked examples, mathematical model, tests and affected paper equations/results; change no other pending decision"
+    },
+    {
+      "date": "2026-11-18",
+      "id": "D2",
+      "status": "APPROVED: dimensionless f4, lambda=1.0, feas_tol=1e-9"
+    },
+    {
+      "date": "2026-11-18",
+      "id": "D3",
+      "status": "APPROVED: exact solvers f2 handling (true std quantized CP, MAD proxy MILP)"
+    },
+    {
+      "date": "2026-11-18",
+      "id": "D4",
+      "status": "APPROVED: Pareto space (f1, f2, f3) on feasible solutions only"
+    },
+    {
+      "date": "2026-11-18",
+      "id": "D5",
+      "status": "APPROVED: shared 3,600s budget with roll-forward allocation"
+    },
+    {
+      "date": "2026-11-18",
+      "id": "D6",
+      "status": "APPROVED: metaheuristic 30,000 evals budget and 600s wall-clock cap"
+    },
+    {
+      "date": "2026-11-18",
+      "id": "D7",
+      "status": "APPROVED: normalization by ideal/nadir of reference front; rel HV"
+    },
+    {
+      "date": "2026-11-18",
+      "id": "D9",
+      "status": "APPROVED: spread Delta generalized to 3-D by f1 lexicographic path"
+    },
+    {
+      "date": "2026-11-18",
+      "id": "D10",
+      "status": "APPROVED: metaheuristic output = non-dominated feasible run archive"
+    },
+    {
+      "date": "2026-11-18",
+      "id": "D12",
+      "status": "APPROVED: Friedman ranks over N=15; worst rank for not-run exact"
+    },
+    {
+      "date": "2026-11-18",
+      "id": "D13",
+      "status": "APPROVED: NSGA-II/III via pymoo; MOEA/D and SA-GA custom"
+    },
+    {
+      "date": "2026-11-18",
+      "id": "D14",
+      "status": "APPROVED: process-level parallelism only; single-threaded numerics"
+    },
+    {
+      "date": "2026-11-18",
+      "id": "D16",
+      "status": "APPROVED: operator parameters and heuristic priority tie-breaks"
+    },
+    {
+      "date": "2026-11-18",
+      "id": "D17",
+      "status": "APPROVED: exact solver details (7x7 grid, CP 18 stages, cp_workers=1)"
+    },
+    {
+      "date": "2026-11-18",
+      "id": "D18",
+      "status": "APPROVED: MILP backend = scipy.optimize.milp (HiGHS)"
+    },
+    {
+      "date": "2026-11-18",
+      "id": "D19",
+      "status": "APPROVED: tie-corrected Friedman, Iman-Davenport, Nemenyi pairwise"
+    },
+    {
+      "date": "2026-11-18",
+      "id": "D20",
+      "status": "APPROVED: 15-instance suite and generator formulas"
+    },
+    {
+      "date": "2026-11-18",
+      "id": "D21",
+      "status": "APPROVED: RunStatus vocabulary, precedence rules, empty-set rules"
+    }
+  ],
+  "blueprint_version": "1.0",
+  "config_hash": "e1fd353acd3b5b20d2b8880d2b4240f6283238174dba99660492c5d3c74e0109",
+  "counts": {
+    "error": 0,
+    "executed": 230,
+    "not_run": 10,
+    "records": 240
+  },
+  "cpu_count_logical": 12,
+  "created_utc": "2026-11-24T16:15:44.419121+00:00",
+  "decision_register_sha256": "1dccfd5935e7647306c1c611cea4996eb8e90c3ec8d2006a506557687114aa19",
+  "end_utc": "2026-11-24T16:15:44.127532+00:00",
+  "env_vars": {
+    "MKL_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "exit_code": 0,
+  "git_commit": "c6d38d29e09d62eaec1bfe115f9c124578c24484",
+  "git_dirty": false,
+  "instance_fingerprints": {
+    "L1": "9bacf048b7db6f5ec13dd01a0721f143eb634edebe70ec35317adde3d24dea48",
+    "L2": "c9a45e41e710a22b49b20d0b13d7d63e04ede8383fe8f36d0045f569e94edf7b",
+    "L3": "016f62645d6b5892bb7258a7ff2d27d53811eb6979e8b065936f54565c29b923",
+    "L4": "3f291ef8ded82f83cacaa1b5767b472732d95173450d2f53e2f1b2449c1a3b91",
+    "L5": "7320d2f75b1f2c7d5a9f916abf5e7aa1a44f6d7cce595d46511453db15974e1c",
+    "M1": "0b8eb205aa4ff82c7756a5f5f8f994546947d928ceb483f49bfa51163b0361a0",
+    "M2": "ca3ed75c89e82e3e692fe2d2d33ff0acb708692f72f33ce8c6fab65020b1a78d",
+    "M3": "54597e534185447c06191617b373f9b5818449e68b57c402b0cf8766156eccfc",
+    "M4": "4ecdf01b891e08c71b65532f58136acf92b8bc4ef607d13489cbcfe6f1539340",
+    "M5": "b9294aff59dc98244f14ed8910b7964e439d46809ee130450e092cb300fda706",
+    "S1": "2c202b572cfe09cb69fc3c3ad389e52924fe56b928c1d80691a54c9b23fb090f",
+    "S2": "d5260fef1c3b5b0f92a4c0f7b533810dcd2a806a867b48fc9179a28e1aa922a2",
+    "S3": "659f0fc70a3f2076fd44a97c3a6c7e682228a012152058e442079c07ef8f20d2",
+    "S4": "fd05ab5e63c907b174cc4bfca7cc2b14db12c6b9ac627ee0379058bcd9ca17c7",
+    "S5": "66bfd75a10bb12bb2dfb637ee688c46cdde7f5c7218a0f5c8e92a15b9b013d57"
+  },
+  "instances_hash": "35f312c0f19d16a2d8718c4504966d799830126c899a77e4b93650af2e18a4df",
+  "machine": "AMD64",
+  "nontrivial_front_diagnostic": {
+    "L1": true,
+    "L2": true,
+    "L3": true,
+    "L4": true,
+    "L5": true,
+    "M1": true,
+    "M2": true,
+    "M3": true,
+    "M4": true,
+    "M5": true,
+    "S1": true,
+    "S2": true,
+    "S3": true,
+    "S4": true,
+    "S5": true
+  },
+  "packages": {
+    "matplotlib": "3.11.1",
+    "numpy": "2.4.0",
+    "ortools": "9.15.6755",
+    "pandas": "2.3.3",
+    "pymoo": "0.6.2",
+    "pytest": "9.0.2",
+    "scipy": "1.16.3"
+  },
+  "parallel_workers": 1,
+  "physical_cores": null,
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+  "profile": "official",
+  "python_version": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+  "requirements_lock_sha256": "9b1f67e92ddd3ea7c5d5765c8d7b5d711391d5762a3bb79f8a5be70512fbd16b",
+  "run_name": "official_run",
+  "runtime_comparison_valid": false,
+  "schema_version": "1.0",
+  "solver_notes": {
+    "cp_lex": "cp_workers=1, random_seed=0",
+    "milp_eps": "scipy.optimize.milp exposes no thread-count option; HiGHS may use several threads"
+  },
+  "start_utc": "2026-11-24T05:19:38.280753+00:00",
+  "total_wall_s": 39365.846757
+}
