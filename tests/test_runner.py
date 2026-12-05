@@ -325,3 +325,12 @@ def test_in10_manifest_schema_and_fingerprints(tmp_path: Path, sample_instances:
     assert m_path.exists()
     loaded = json.loads(m_path.read_text(encoding="utf-8"))
     assert loaded["run_name"] == "test_run"
+    assert loaded["packages"]["pyscipopt"] == "6.3.0"
+    assert "scip" in loaded["packages"]
+    assert "PySCIPOpt" in loaded["solver_notes"]["milp_eps"]
+    assert "parallel/maxnthreads=1" in loaded["solver_notes"]["milp_eps"]
+    assert loaded["physical_cores"] == 10
+    assert loaded["runtime_comparison_valid"] is True
+    dec_ids = {d["id"] for d in loaded["approved_decisions"]}
+    assert "D1" in dec_ids
+    assert "F1 / A4" in dec_ids

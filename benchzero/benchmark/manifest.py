@@ -21,6 +21,7 @@ import numpy as np
 import ortools
 import pandas as pd
 import pymoo
+import pyscipopt
 import pytest
 import scipy
 
@@ -56,19 +57,41 @@ def get_git_info() -> tuple[str, bool]:
     return commit, dirty
 
 
+def _get_scip_version() -> str:
+    """Return the underlying SCIP solver library version string."""
+    model = pyscipopt.Model()
+    try:
+        return str(model.version())
+    finally:
+        model.freeProb()
+
+
 def parse_approved_decisions(register_path: Path) -> list[dict[str, str]]:
-    """Parse approved decisions from docs/DECISION_REGISTER.md Section 6."""
+    """Parse approved decisions from Sections 6 and 8 of docs/DECISION_REGISTER.md."""
     if not register_path.exists():
         return []
     text = register_path.read_text(encoding="utf-8")
-    matches = re.findall(
+    sec6_matches = re.findall(
         r"\|\s*(D\d+)\s*\|\s*(APPROVED[^|]*)\|\s*(\d{4}-\d{2}-\d{2})\s*\|",
         text,
     )
-    return [
+    decisions = [
         {"id": m[0], "status": m[1].strip(), "date": m[2].strip()}
-        for m in matches
+        for m in sec6_matches
     ]
+    sec8_matches = re.findall(
+        r"\|\s*\*\*([FAM][^|*]+)\*\*\s*\|\s*([^|]+)\|\s*(\d{4}-\d{2}-\d{2})\s*\|",
+        text,
+    )
+    for dec_id, desc, dt in sec8_matches:
+        decisions.append(
+            {
+                "id": dec_id.strip(),
+                "status": f"APPROVED (Phase 2): {desc.strip()}",
+                "date": dt.strip(),
+            }
+        )
+    return decisions
 
 
 def build_manifest(
@@ -142,6 +165,7 @@ def build_manifest(
         )
 
     # Package versions
+    scip_version = _get_scip_version()
     packages = {
         "numpy": np.__version__,
         "scipy": scipy.__version__,
@@ -149,6 +173,8 @@ def build_manifest(
         "matplotlib": matplotlib.__version__,
         "pymoo": pymoo.__version__,
         "ortools": ortools.__version__,
+        "pyscipopt": pyscipopt.__version__,
+        "scip": scip_version,
         "pytest": pytest.__version__,
     }
 
@@ -159,9 +185,12 @@ def build_manifest(
         "MKL_NUM_THREADS": os.environ.get("MKL_NUM_THREADS", "1"),
     }
 
-    # Solver determinism / thread caveats (V9 / REPRODUCIBILITY §3)
+    # Solver determinism / thread provenance (REPRODUCIBILITY §3, M2/A2)
     solver_notes = {
-        "milp_eps": "scipy.optimize.milp exposes no thread-count option; HiGHS may use several threads",
+        "milp_eps": (
+            f"PySCIPOpt {pyscipopt.__version__} (SCIP {scip_version}), model=exact_miqcp_eps; "
+            "parallel/maxnthreads=1, lp/threads=1, timing/clocktype=2, randomization/randomseedshift=0"
+        ),
         "cp_lex": f"cp_workers={cfg.cp_workers}, random_seed={cfg.cp_random_seed}",
     }
 

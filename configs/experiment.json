@@ -32,7 +32,7 @@
   "quant_skill_scale": 1000,
   "hv_ref_offset": 1.1,
   "friedman_alpha": 0.05,
-  "physical_cores": null,
+  "physical_cores": 10,
   "parallel_workers": 1,
   "job_order_seed": 20260101,
   "profiles": {

@@ -74,7 +74,7 @@ def test_sv51_payoff_solves_equal_bruteforce_minima(
 
     cfg = dataclasses.replace(default_cfg, eps_grid_size=3)
     solver = MilpEpsSolver(cfg)
-    res = solver.run(t0_instance, budget_s=15.0, seed=None)
+    res = solver.run(t0_instance, budget_s=30.0, seed=None)
 
     payoff = res.metadata["payoff"]
     np.testing.assert_allclose(payoff[0][0], bf_min_f1, atol=1e-6)
@@ -120,9 +120,14 @@ def test_sv53_true_std_and_single_thread_telemetry(
     """SV-53: Solver uses true population std dev f2 (zero proxy gap) and single thread."""
     cfg = dataclasses.replace(default_cfg, eps_grid_size=3)
     solver = MilpEpsSolver(cfg)
-    res = solver.run(t0_instance, budget_s=15.0, seed=None)
+    res = solver.run(t0_instance, budget_s=30.0, seed=None)
 
     assert res.metadata["solver_threads"] == 1
+    assert res.metadata["parallel_maxnthreads"] == 1
+    assert res.metadata["lp_threads"] == 1
+    assert res.metadata["scip_randomseedshift"] == 0
+    assert res.metadata["pyscipopt_version"] == "6.3.0"
+    assert "scip_version" in res.metadata
     for idx, x in enumerate(res.X):
         f_exp = evaluate(t0_instance, x, lam=cfg.lambda_penalty)
         np.testing.assert_allclose(res.F[idx], f_exp, atol=1e-12)

@@ -36,6 +36,7 @@ from benchzero.solvers.base import (
 )
 
 MODEL_NAME = "exact_miqcp_eps"
+SCIP_RANDOM_SEED_SHIFT = 0
 
 
 def map_scip_status(
@@ -111,6 +112,7 @@ def _build_scip_base_model(
     model.setParam("parallel/maxnthreads", 1)
     model.setParam("lp/threads", 1)
     model.setParam("timing/clocktype", 2)  # Wall-clock limit
+    model.setParam("randomization/randomseedshift", SCIP_RANDOM_SEED_SHIFT)
     model.setParam("limits/time", float(max(0.05, time_limit_s)))
     model.setParam("limits/gap", float(cfg.mip_rel_gap))
 
@@ -426,13 +428,23 @@ class MilpEpsSolver(SolverAdapter):
             termination_reason = "all_points_done"
             status = RunStatus.COMPLETED
 
+        scip_probe = Model()
+        try:
+            scip_version = str(scip_probe.version())
+        finally:
+            scip_probe.freeProb()
+
         metadata = {
             "payoff": payoff_rows,
             "ranges": [r1, r2, r3],
             "grid_size": len(grid_points),
             "solver_threads": 1,
-            "solver_threads_note": "SCIP single-threaded (parallel/maxnthreads=1, lp/threads=1)",
+            "parallel_maxnthreads": 1,
+            "lp_threads": 1,
+            "scip_randomseedshift": SCIP_RANDOM_SEED_SHIFT,
+            "solver_threads_note": "SCIP single-threaded (parallel/maxnthreads=1, lp/threads=1, randomseedshift=0)",
             "pyscipopt_version": pyscipopt.__version__,
+            "scip_version": scip_version,
             "cpu_count": os.cpu_count(),
         }
 
