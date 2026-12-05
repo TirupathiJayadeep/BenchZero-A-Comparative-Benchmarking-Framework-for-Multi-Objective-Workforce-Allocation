@@ -80,7 +80,7 @@ def parse_approved_decisions(register_path: Path) -> list[dict[str, str]]:
         for m in sec6_matches
     ]
     sec8_matches = re.findall(
-        r"\|\s*\*\*([FAM][^|*]+)\*\*\s*\|\s*([^|]+)\|\s*(\d{4}-\d{2}-\d{2})\s*\|",
+        r"\|\s*\*\*([FAM][^*]+)\*\*\s*\|\s*(.+?)\s*\|\s*(\d{4}-\d{2}-\d{2})\s*\|",
         text,
     )
     for dec_id, desc, dt in sec8_matches:

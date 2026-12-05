@@ -334,3 +334,5 @@ def test_in10_manifest_schema_and_fingerprints(tmp_path: Path, sample_instances:
     dec_ids = {d["id"] for d in loaded["approved_decisions"]}
     assert "D1" in dec_ids
     assert "F1 / A4" in dec_ids
+    assert "F2" in dec_ids
+    assert "F5.A / A2 / A3 (M3 superseded)" in dec_ids
