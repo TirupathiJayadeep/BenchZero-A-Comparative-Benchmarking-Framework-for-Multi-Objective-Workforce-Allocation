@@ -128,3 +128,18 @@ Allowed entries: `APPROVED`, `APPROVED WITH CHANGES: <text>`, `REJECTED: <altern
 | D19 | STATISTICAL_ANALYSIS §6–8; Phase 12–13 |
 | D20 | BENCHMARK_DESIGN §3–4; golden fingerprints; Phase 1 |
 | D21 | SYSTEM_ARCHITECTURE §4.2–4.3; ALGORITHM_DESIGN §5.1, §6.3, §7.2; PARETO_METRICS §8; Phase 4, 11 |
+
+---
+
+## 8. Phase 2 Canonical Paper Alignment Decisions (2026-12-05, Superseding D1–D4, D16, D18)
+
+Per explicit author confirmation (A1–A5, 2026-12-05) aligning the implementation strictly to `BenchZero.docx`:
+
+| Decision | Superseded / Aligned Rule | Date | Code Impact |
+|---|---|---|---|
+| **F1 / A4** | Full 4-objective Pareto optimization `F(X) = (f1, f2, f3, f4)`; no capacity repair in `decode_single`; metaheuristics use feasibility-first search (`CV = max(0, f4 - feas_tol)`) and retain feasible 4D fronts if non-empty, else penalized `f4 > 0` fallback fronts. Exact solvers keep hard constraints (`f4 = 0`). 4D reference front, 4D normalization, exact 4D HV (`moocore`/`pymoo`), 4D IGD+, ε+, and generalized spread. | 2026-12-05 | `solvers/meta/*`, `metrics/*`, `benchmark/storage.py`, `solvers/base.py` |
+| **F2** | Per-assignment Eq. (4) skill mismatch `f3(X) = sum_{i,j} x_{ij} ||max(0, d_j - s_i)||_1` across `objectives.py`, `milp_eps.py`, `cp_lex.py`/`quantize.py`, and all heuristics/metaheuristics. | 2026-12-05 | `model/objectives.py`, `solvers/exact/*` |
+| **F3 / A1** | Raw unnormalized Eq. (5) penalty `f4(X) = sum_j max(0, r_j - sum_i x_{ij}) + lambda * sum_i max(0, L_i - c_i)` with **`lambda = 1.0`**. `U` and `V` remain separately logged. | 2026-12-05 | `model/objectives.py`, `model/feasibility.py` |
+| **F4** | Shared 3,600 s wall-clock budget per instance per exact solver via roll-forward allocation. | 2026-12-05 | `solvers/exact/milp_eps.py`, `cp_lex.py` |
+| **F5.A / A2 / A3** | `milp_eps` uses single-threaded **PySCIPOpt (SCIP)** MIQCP/SOCP (`parallel/maxnthreads=1`, `lp/threads=1`, `timing/clocktype=2`, model `"exact_miqcp_eps"`) solving exact continuous `f2` via `sum d_i^2 <= n f2^2` directly on a 7×7 `(f2, f3)` augmented ε-constraint grid. | 2026-12-05 | `benchzero/solvers/exact/milp_eps.py`, `reporting/tables.py`, `requirements.txt` |
+| **F5.B / A5** | Population size `100` across all 4 metaheuristics (including MOEA/D `N = 100`), 4D Riesz s-energy reference directions (`"energy", n_dim=4, n_points=100, seed=1`), and per-instance empirical `R(I)` normalization. | 2026-12-05 | `configs/experiment.json`, `config.py`, `solvers/meta/*` |

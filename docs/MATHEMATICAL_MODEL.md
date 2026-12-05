@@ -201,3 +201,25 @@ Brute force over the 2⁵ availability-respecting matrices of T0 gives **12 feas
 (Tolerance for comparing floats in tests: 1e-6.)
 
 f3 breakdown of the first row of the table (X = [[1,1],[1,0],[0,0]]): task 1 receives workers 1 and 2, supply = (0.9 + 0.2, 0.1 + 0.8) = (1.1, 0.9) ≥ demand (0.8, 0.6) → shortfall 0; task 2 receives worker 1 only, supply (0.9, 0.1) against demand (0.5, 0.5) → shortfall (0, 0.4) → 0.4. Total f3 = 0.4. (The superseded per-assignment form of the paper's Eq. (4) would give 1.5 for the same solution.)
+
+---
+
+## 12. Phase 2 Canonical 4D Alignment Addendum (2026-12-05)
+
+Per Author Decisions **A1–A5** (superseding D1, D2, D3, D4, D16, D18):
+
+1. **4D Objective Vector**: Optimization and Pareto evaluation operate natively on $F(X) = (f_1(X), f_2(X), f_3(X), f_4(X))$ (`n_obj = 4`). Metaheuristics retain feasible 4D fronts when non-empty and penalized $f_4 > 0$ fallback fronts otherwise; exact solvers enforce $C_1$–$C_4$ strictly ($f_4 = 0$).
+2. **Per-assignment Skill Mismatch (Eq. 4)**:
+   $$f_3(X) = \sum_{i \in W} \sum_{j \in T} x_{ij} \|\max(0, d_j - s_i)\|_1$$
+   Implemented identically in `model/objectives.py`, `solvers/exact/milp_eps.py`, and `solvers/exact/quantize.py` (`m_prime`).
+3. **Raw Unnormalized Constraint Penalty (Eq. 5, $\lambda = 1.0$)**:
+   $$f_4(X) = \sum_{j \in T} \max\left(0, r_j - \sum_{i \in W} x_{ij}\right) + \lambda \sum_{i \in W} \max(0, L_i(X) - c_i)$$
+4. **Canonical T0 Oracle Values (Eq. 4 & Eq. 5, $\lambda = 1.0$)**:
+   - Row 1 (`[[1,1],[1,0],[0,0]]`): `F = (140.0, 2.494438, 1.5, 0.0)`, feasible.
+   - Row 2 (`[[1,1],[0,0],[0,0]]`): `F = (60.0, 2.828427, 0.9, 1.0)`, infeasible ($U = 1, V = 0$).
+   - Row 3 (`[[1,1],[1,1],[1,0]]`): `F = (300.0, 0.942809, 2.2, 0.0)`, feasible.
+   - Row 4 (`zeros`): `F = (0.0, 0.0, 0.0, 3.0)`, infeasible ($U = 3$).
+   - Row 5 (`[[1,1],[1,0],[0,0]]`, $c=(5,6,6)$, $\lambda=1$): `f4 = 1.0` ($V = 1\text{ h}$).
+   - Row 6 (`same`, $\lambda=2$): `f4 = 2.0`.
+5. **Exact MIQCP/SOCP Backend (`exact_miqcp_eps`)**: `milp_eps` uses single-threaded SCIP (`pyscipopt`, `parallel/maxnthreads=1`, `lp/threads=1`) minimizing exact continuous $f_2$ via the rotated SOC constraint $\sum_i (L_i - \bar{L})^2 \le n f_2^2$.
+6. **NP-Hardness**: Section 9 above (`PARTITION` / `3-PARTITION` reduction) remains exact for Decision Problem `WAP-D` with general durations $h_j$, fixing the unit-duration (`h_j = 1`) polynomial flaw in the original manuscript.

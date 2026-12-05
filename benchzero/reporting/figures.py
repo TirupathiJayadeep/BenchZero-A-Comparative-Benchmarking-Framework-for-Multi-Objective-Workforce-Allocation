@@ -217,6 +217,7 @@ def plot_figure4_front_projections(
             # Look for npz files matching solver
             npz_files = list(raw_m1_dir.glob(f"{s_key}__s*.npz"))
             all_F: list[np.ndarray] = []
+            all_F_pen: list[np.ndarray] = []
             for npz_path in npz_files:
                 try:
                     with np.load(npz_path) as data:
@@ -224,6 +225,8 @@ def plot_figure4_front_projections(
                         feas = data["feasible"]
                         if len(feas) > 0 and np.any(feas):
                             all_F.append(F[feas])
+                        elif len(F) > 0:
+                            all_F_pen.append(F)
                 except (KeyError, OSError, ValueError):
                     continue
 
@@ -238,6 +241,18 @@ def plot_figure4_front_projections(
                     marker=SOLVER_MARKERS.get(s_key, "o"),
                     s=40,
                     alpha=0.8,
+                )
+                plotted_any = True
+            elif all_F_pen:
+                merged_F = np.vstack(all_F_pen)
+                ax.scatter(
+                    merged_F[:, 0],
+                    merged_F[:, 1],
+                    label=f"{SOLVER_DISPLAY.get(s_key, s_key)} (f4 > 0)",
+                    color=SOLVER_COLORS.get(s_key),
+                    marker="x",
+                    s=45,
+                    alpha=0.75,
                 )
                 plotted_any = True
 
