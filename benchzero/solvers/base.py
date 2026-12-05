@@ -144,15 +144,43 @@ class SolverResult:
         return int(np.sum(self.feasible)) if len(self.feasible) > 0 else 0
 
     @property
+    def feasible_F4(self) -> np.ndarray:
+        """Return (f1, f2, f3, f4) for feasible solutions."""
+        if self.n_feasible == 0:
+            return np.empty((0, 4), dtype=np.float64)
+        return self.F[self.feasible, :4]
+
+    @property
+    def front_F4(self) -> np.ndarray:
+        """Return non-dominated, deduplicated (f1, f2, f3, f4) of feasible solutions."""
+        if self.n_feasible == 0:
+            return np.empty((0, 4), dtype=np.float64)
+        return non_dominated_set(self.feasible_F4, unique=True)
+
+    @property
+    def all_F4(self) -> np.ndarray:
+        """Return all returned objective vectors (f1, f2, f3, f4), including penalized fallback."""
+        if len(self.F) == 0:
+            return np.empty((0, 4), dtype=np.float64)
+        return self.F[:, :4]
+
+    @property
+    def front_all_F4(self) -> np.ndarray:
+        """Return non-dominated, deduplicated 4D front across all returned solutions."""
+        if len(self.F) == 0:
+            return np.empty((0, 4), dtype=np.float64)
+        return non_dominated_set(self.all_F4, unique=True)
+
+    @property
     def feasible_F3(self) -> np.ndarray:
-        """Return (f1, f2, f3) for feasible solutions."""
+        """Return (f1, f2, f3) for feasible solutions (legacy helper)."""
         if self.n_feasible == 0:
             return np.empty((0, 3), dtype=np.float64)
         return self.F[self.feasible, :3]
 
     @property
     def front_F3(self) -> np.ndarray:
-        """Return non-dominated, deduplicated (f1, f2, f3) of feasible solutions."""
+        """Return non-dominated, deduplicated (f1, f2, f3) of feasible solutions (legacy helper)."""
         if self.n_feasible == 0:
             return np.empty((0, 3), dtype=np.float64)
         return non_dominated_set(self.feasible_F3, unique=True)

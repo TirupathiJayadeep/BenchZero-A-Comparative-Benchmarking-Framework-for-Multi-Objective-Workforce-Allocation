@@ -32,7 +32,8 @@ from benchzero.metrics.compute import aggregate_by_instance_solver, compute_metr
 @pytest.fixture
 def minimal_cfg() -> ExperimentConfig:
     return ExperimentConfig(
-        schema_version=1,
+        schema_version=2,
+        n_obj=4,
         lambda_penalty=1.0,
         feas_tol=1e-9,
         meta_population=10,
@@ -45,6 +46,9 @@ def minimal_cfg() -> ExperimentConfig:
         sbx_eta=15,
         pm_eta=20,
         das_dennis_partitions=6,
+        ref_dirs_method="energy",
+        ref_dirs_seed=1,
+        moead_population=100,
         moead_neighbours=15,
         moead_prob_neighbor_mating=0.9,
         moead_nr=2,
@@ -144,7 +148,7 @@ def synthetic_benchmark_run(minimal_cfg: ExperimentConfig):
                 family="heuristic" if "greedy" in s_key or "list" in s_key else "metaheuristic",
                 seed=1 if "nsga" in s_key else None,
                 status="COMPLETED",
-                feasible_F3=np.array([[100.0, 5.0, 0.0]]),
+                F4=np.array([[100.0, 5.0, 0.0, 0.0]]),
                 n_solutions=1,
                 n_feasible=1,
                 runtime_wall_s=0.5,

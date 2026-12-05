@@ -289,28 +289,28 @@ class TestSTIntegration:
         from benchzero.metrics.compute import RunSummary
 
         # Create synthetic summaries where exact solver contributes unique points
-        F_exact = np.array([[0.01, 0.01, 0.01]])  # dominates everything
-        F_meta = np.array([[0.5, 0.5, 0.5], [0.6, 0.4, 0.6]])
+        F_exact = np.array([[0.01, 0.01, 0.01, 0.0]])  # dominates everything
+        F_meta = np.array([[0.5, 0.5, 0.5, 0.0], [0.6, 0.4, 0.6, 0.0]])
 
         summaries = [
             RunSummary(
                 instance_id="S1", solver="milp_eps", family="exact",
                 seed=None, status="COMPLETED",
-                feasible_F3=F_exact, n_solutions=1, n_feasible=1,
+                F4=F_exact, n_solutions=1, n_feasible=1,
                 runtime_wall_s=10.0, runtime_cpu_s=10.0,
                 evaluations=None, regime="small", n=10, m=3,
             ),
             RunSummary(
                 instance_id="S1", solver="nsga2", family="metaheuristic",
                 seed=1, status="COMPLETED",
-                feasible_F3=F_meta, n_solutions=2, n_feasible=2,
+                F4=F_meta, n_solutions=2, n_feasible=2,
                 runtime_wall_s=5.0, runtime_cpu_s=5.0,
                 evaluations=1000, regime="small", n=10, m=3,
             ),
             RunSummary(
                 instance_id="S1", solver="nsga3", family="metaheuristic",
                 seed=1, status="COMPLETED",
-                feasible_F3=F_meta + 0.01, n_solutions=2, n_feasible=2,
+                F4=F_meta + np.array([0.01, 0.01, 0.01, 0.0]), n_solutions=2, n_feasible=2,
                 runtime_wall_s=5.0, runtime_cpu_s=5.0,
                 evaluations=1000, regime="small", n=10, m=3,
             ),
@@ -321,12 +321,13 @@ class TestSTIntegration:
 
         # Minimal config for metrics
         cfg = ExperimentConfig(
-            schema_version=1, lambda_penalty=1.0, feas_tol=1e-9,
+            schema_version=2, n_obj=4, lambda_penalty=1.0, feas_tol=1e-9,
             meta_population=10, meta_max_evaluations=50,
             meta_budget_seconds=600, exact_budget_seconds=3600,
             exact_on_large=False, stochastic_seeds=[1],
             sbx_pc=0.9, sbx_eta=15, pm_eta=20,
-            das_dennis_partitions=6, moead_neighbours=15,
+            das_dennis_partitions=6, ref_dirs_method="energy",
+            ref_dirs_seed=1, moead_population=100, moead_neighbours=15,
             moead_prob_neighbor_mating=0.9, moead_nr=2,
             saga_T0=0.1, saga_alpha=0.95,
             eps_grid_size=7, eps_delta=1e-3, payoff_fraction=0.1,
@@ -385,22 +386,23 @@ class TestSTIntegration:
             instances.append(inst)
 
             for s in solvers:
-                F3 = rng.uniform(0, 1, (5, 3))
+                F4 = np.hstack([rng.uniform(0, 1, (5, 3)), np.zeros((5, 1))])
                 summaries.append(RunSummary(
                     instance_id=inst_id, solver=s, family="heuristic",
                     seed=1, status="COMPLETED",
-                    feasible_F3=F3, n_solutions=5, n_feasible=5,
+                    F4=F4, n_solutions=5, n_feasible=5,
                     runtime_wall_s=1.0, runtime_cpu_s=1.0,
                     evaluations=100, regime="small", n=n, m=m,
                 ))
 
         cfg = ExperimentConfig(
-            schema_version=1, lambda_penalty=1.0, feas_tol=1e-9,
+            schema_version=2, n_obj=4, lambda_penalty=1.0, feas_tol=1e-9,
             meta_population=10, meta_max_evaluations=50,
             meta_budget_seconds=600, exact_budget_seconds=3600,
             exact_on_large=False, stochastic_seeds=[1],
             sbx_pc=0.9, sbx_eta=15, pm_eta=20,
-            das_dennis_partitions=6, moead_neighbours=15,
+            das_dennis_partitions=6, ref_dirs_method="energy",
+            ref_dirs_seed=1, moead_population=100, moead_neighbours=15,
             moead_prob_neighbor_mating=0.9, moead_nr=2,
             saga_T0=0.1, saga_alpha=0.95,
             eps_grid_size=7, eps_delta=1e-3, payoff_fraction=0.1,
@@ -461,19 +463,20 @@ class TestSTIntegration:
                 summaries.append(RunSummary(
                     instance_id=inst_id, solver=s, family="heuristic",
                     seed=1, status="COMPLETED",
-                    feasible_F3=rng.uniform(0, 1, (5, 3)),
+                    F4=np.hstack([rng.uniform(0, 1, (5, 3)), np.zeros((5, 1))]),
                     n_solutions=5, n_feasible=5,
                     runtime_wall_s=1.0, runtime_cpu_s=1.0,
                     evaluations=100, regime="small", n=n, m=m,
                 ))
 
         cfg = ExperimentConfig(
-            schema_version=1, lambda_penalty=1.0, feas_tol=1e-9,
+            schema_version=2, n_obj=4, lambda_penalty=1.0, feas_tol=1e-9,
             meta_population=10, meta_max_evaluations=50,
             meta_budget_seconds=600, exact_budget_seconds=3600,
             exact_on_large=False, stochastic_seeds=[1],
             sbx_pc=0.9, sbx_eta=15, pm_eta=20,
-            das_dennis_partitions=6, moead_neighbours=15,
+            das_dennis_partitions=6, ref_dirs_method="energy",
+            ref_dirs_seed=1, moead_population=100, moead_neighbours=15,
             moead_prob_neighbor_mating=0.9, moead_nr=2,
             saga_T0=0.1, saga_alpha=0.95,
             eps_grid_size=7, eps_delta=1e-3, payoff_fraction=0.1,

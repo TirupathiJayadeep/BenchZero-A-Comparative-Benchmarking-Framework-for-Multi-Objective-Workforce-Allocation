@@ -17,11 +17,11 @@ import pandas as pd
 
 from benchzero.errors import MetricsError
 from benchzero.metrics.epsilon_indicator import eps_plus
-from benchzero.metrics.hypervolume import hv_3d, relative_hv
+from benchzero.metrics.hypervolume import hv_4d, relative_hv
 from benchzero.metrics.igd_plus import igd_plus
 from benchzero.metrics.normalization import Normalizer
 from benchzero.metrics.reference_front import build_reference_front
-from benchzero.metrics.spread import spread_3d
+from benchzero.metrics.spread import spread_4d
 from benchzero.pareto.dominance import non_dominated_set
 
 if TYPE_CHECKING:
@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 
 @dataclasses.dataclass
 class RunSummary:
-    """Lightweight summary of a single solver run for metric computation.
+    """Lightweight summary of a single solver run for 4D metric computation.
 
     Decouples metrics computation from solver implementation and storage.
     """
@@ -39,7 +39,7 @@ class RunSummary:
     family: str
     seed: int | None
     status: str
-    feasible_F3: np.ndarray  # (M, 3) float64
+    F4: np.ndarray  # (M, 4) float64
     n_solutions: int
     n_feasible: int
     runtime_wall_s: float
@@ -111,36 +111,33 @@ def compute_metrics_table(
         by_instance[s.instance_id].append(s)
 
     rows: list[dict] = []
-    ref_point = np.array(
-        [cfg.hv_ref_offset, cfg.hv_ref_offset, cfg.hv_ref_offset],
-        dtype=np.float64,
-    )
+    ref_point = np.full(4, cfg.hv_ref_offset, dtype=np.float64)
 
     for inst_id in instances_order:
         inst_summaries = by_instance[inst_id]
 
-        # Collect feasible solutions for reference front from valid runs
-        valid_F3_list: list[np.ndarray] = []
+        # Collect 4D solutions for reference front from valid runs
+        valid_F4_list: list[np.ndarray] = []
         valid_solvers: list[str] = []
         for s in inst_summaries:
             if s.not_run or s.error or s.status in ("NOT_RUN", "ERROR"):
                 continue
-            if s.n_feasible > 0 and len(s.feasible_F3) > 0:
-                valid_F3_list.append(s.feasible_F3)
+            if len(s.F4) > 0:
+                valid_F4_list.append(s.F4)
                 valid_solvers.append(s.solver)
 
-        if not valid_F3_list:
+        if not valid_F4_list:
             raise MetricsError(
-                f"Instance '{inst_id}' has no feasible solutions across all valid runs"
+                f"Instance '{inst_id}' has no valid solutions across all valid runs"
             )
 
-        # Build empirical reference front and normalizer
+        # Build empirical 4D reference front and normalizer
         R, _ = build_reference_front(
-            valid_F3_list, solver_names=valid_solvers, instance_id=inst_id
+            valid_F4_list, solver_names=valid_solvers, instance_id=inst_id
         )
         normalizer = Normalizer.from_reference(R)
         R_norm = normalizer.apply(R)
-        hv_R = hv_3d(R_norm, ref_point)
+        hv_R = hv_4d(R_norm, ref_point)
 
         for s in inst_summaries:
             regime = s.regime if s.regime else _infer_regime(s.instance_id)
@@ -206,7 +203,7 @@ def compute_metrics_table(
                     "evaluations": s.evaluations,
                     "model": s.model,
                 }
-            elif s.n_feasible == 0 or len(s.feasible_F3) == 0:
+            elif len(s.F4) == 0:
                 row = {
                     "instance_id": s.instance_id,
                     "regime": regime,
@@ -219,7 +216,7 @@ def compute_metrics_table(
                     "not_run": False,
                     "error": False,
                     "n_solutions": s.n_solutions,
-                    "n_feasible": 0,
+                    "n_feasible": s.n_feasible,
                     "feasibility_rate": feasibility_rate,
                     "front_size": 0,
                     "ref_front_size": len(R),
@@ -234,18 +231,18 @@ def compute_metrics_table(
                     "model": s.model,
                 }
             else:
-                # Feasible front
-                A = non_dominated_set(s.feasible_F3, unique=True)
+                # Non-dominated 4D front (feasible f4=0 or penalized f4>0 fallback)
+                A = non_dominated_set(s.F4, unique=True)
                 front_size = len(A)
                 A_norm = normalizer.apply(A)
 
-                hv_abs = hv_3d(A_norm, ref_point)
+                hv_abs = hv_4d(A_norm, ref_point)
                 hv_rel_val = (
                     min(1.0, max(0.0, float(hv_abs / hv_R))) if hv_R > 1e-12 else 0.0
                 )
                 igd_val = igd_plus(A_norm, R_norm)
                 eps_val = eps_plus(A_norm, R_norm)
-                spread_val = spread_3d(A_norm, R_norm)
+                spread_val = spread_4d(A_norm, R_norm)
 
                 row = {
                     "instance_id": s.instance_id,

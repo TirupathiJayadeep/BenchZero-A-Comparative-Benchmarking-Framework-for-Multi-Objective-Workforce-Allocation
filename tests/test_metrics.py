@@ -19,11 +19,11 @@ from benchzero.metrics.compute import (
     compute_metrics_table,
 )
 from benchzero.metrics.epsilon_indicator import eps_plus
-from benchzero.metrics.hypervolume import hv_3d, relative_hv
+from benchzero.metrics.hypervolume import hv_3d, hv_4d, relative_hv
 from benchzero.metrics.igd_plus import igd_plus
 from benchzero.metrics.normalization import Normalizer
 from benchzero.metrics.reference_front import build_reference_front
-from benchzero.metrics.spread import spread_3d
+from benchzero.metrics.spread import spread_3d, spread_4d
 from benchzero.pareto.dominance import non_dominated_set
 
 
@@ -128,51 +128,108 @@ def test_pm07_hv_monotonicity_properties():
 
 
 def test_pm08_relative_hv_reference_front():
-    """PM-8: HV_rel(R) == 1.0 (+- 1e-12)."""
-    R_norm = np.array([
-        [0.0, 1.0, 0.5],
-        [0.5, 0.0, 1.0],
-        [1.0, 0.5, 0.0],
+    """PM-8: HV_rel(R) == 1.0 (+- 1e-12) in 4D (and 3D)."""
+    R_norm_4 = np.array([
+        [0.0, 1.0, 0.5, 0.0],
+        [0.5, 0.0, 1.0, 0.0],
+        [1.0, 0.5, 0.0, 0.0],
+        [0.2, 0.2, 0.2, 0.5],
     ])
-    rel = relative_hv(R_norm, R_norm)
-    np.testing.assert_allclose(rel, 1.0, atol=1e-12)
+    np.testing.assert_allclose(relative_hv(R_norm_4, R_norm_4), 1.0, atol=1e-12)
+
+    R_norm_3 = R_norm_4[:3, :3]
+    np.testing.assert_allclose(relative_hv(R_norm_3, R_norm_3), 1.0, atol=1e-12)
+
+
+def test_pm08b_hv4d_hand_and_cross_check():
+    """PM-8b: Genuine 4D HV hand-traces, Monte-Carlo, and pymoo cross-check."""
+    r = np.array([1.1, 1.1, 1.1, 1.1])
+    # Single point: (0.6)^4 = 0.1296
+    p = np.array([[0.5, 0.5, 0.5, 0.5]])
+    np.testing.assert_allclose(hv_4d(p, r), 0.1296, atol=1e-12)
+
+    # Point outside reference point contributes zero
+    pts_out = np.array([[1.2, 0.1, 0.1, 0.0], [0.5, 0.5, 0.5, 0.5]])
+    np.testing.assert_allclose(hv_4d(pts_out, r), 0.1296, atol=1e-12)
+
+    # Disjoint fourth-coordinate slab cross-check against pymoo
+    pymoo_hv = PymooHV(ref_point=r)
+    for s in range(15):
+        rng = np.random.default_rng(1000 + s)
+        pts = non_dominated_set(rng.uniform(0.0, 1.0, size=(25, 4)), unique=True)
+        np.testing.assert_allclose(hv_4d(pts, r), float(pymoo_hv(pts)), atol=1e-9)
+
+    # Monte Carlo 4D check
+    pts6 = np.array([
+        [0.1, 0.8, 0.5, 0.0],
+        [0.3, 0.4, 0.7, 0.1],
+        [0.5, 0.2, 0.8, 0.0],
+        [0.7, 0.3, 0.4, 0.2],
+        [0.2, 0.6, 0.6, 0.0],
+        [0.8, 0.1, 0.9, 0.0],
+    ])
+    exact_vol = hv_4d(pts6, r)
+    rng = np.random.default_rng(42)
+    samples = rng.uniform(0.0, 1.1, size=(150_000, 4))
+    is_dom = np.any(np.all(samples[:, None, :] >= pts6[None, :, :], axis=2), axis=1)
+    mc_vol = float(np.mean(is_dom)) * (1.1 ** 4)
+    assert abs(exact_vol - mc_vol) <= 0.01
 
 
 # ---------------------------------------------------------------------------
-# IGD+, eps+, Spread tests PM-9 .. PM-13
+# IGD+, eps+, Spread tests PM-9 .. PM-13 (4D)
 # ---------------------------------------------------------------------------
 
 
 def test_pm09_igd_plus_hand_trace():
-    """PM-9: IGD+ with R = {(0,.5,.5),(.5,0,.5),(.5,.5,0),(.2,.2,.6)}, A = {(.1,.6,.6),(.6,.1,.6)} -> 0.3386716036."""
-    R = np.array([[0.0, 0.5, 0.5], [0.5, 0.0, 0.5], [0.5, 0.5, 0.0], [0.2, 0.2, 0.6]])
-    A = np.array([[0.1, 0.6, 0.6], [0.6, 0.1, 0.6]])
+    """PM-9: 4D IGD+ with R = {(0,.5,.5,0),(.5,0,.5,0),(.5,.5,0,0),(.2,.2,.6,0)}, A = {(.1,.6,.6,0),(.6,.1,.6,0)} -> 0.3386716036."""
+    R = np.array([
+        [0.0, 0.5, 0.5, 0.0],
+        [0.5, 0.0, 0.5, 0.0],
+        [0.5, 0.5, 0.0, 0.0],
+        [0.2, 0.2, 0.6, 0.0],
+    ])
+    A = np.array([[0.1, 0.6, 0.6, 0.0], [0.6, 0.1, 0.6, 0.0]])
     val = igd_plus(A, R)
     np.testing.assert_allclose(val, 0.3386716036, atol=1e-9)
 
+    # Positive 4th objective increases IGD+ appropriately
+    A_pen = np.array([[0.1, 0.6, 0.6, 0.5], [0.6, 0.1, 0.6, 0.5]])
+    assert igd_plus(A_pen, R) > val
+
 
 def test_pm10_eps_plus_hand_trace():
-    """PM-10: eps+ for the same R, A -> 0.6 (+- 1e-12)."""
-    R = np.array([[0.0, 0.5, 0.5], [0.5, 0.0, 0.5], [0.5, 0.5, 0.0], [0.2, 0.2, 0.6]])
-    A = np.array([[0.1, 0.6, 0.6], [0.6, 0.1, 0.6]])
+    """PM-10: 4D eps+ for the same R, A -> 0.6 (+- 1e-12)."""
+    R = np.array([
+        [0.0, 0.5, 0.5, 0.0],
+        [0.5, 0.0, 0.5, 0.0],
+        [0.5, 0.5, 0.0, 0.0],
+        [0.2, 0.2, 0.6, 0.0],
+    ])
+    A = np.array([[0.1, 0.6, 0.6, 0.0], [0.6, 0.1, 0.6, 0.0]])
     val = eps_plus(A, R)
     np.testing.assert_allclose(val, 0.6, atol=1e-12)
 
 
 def test_pm11_identity_on_reference_front():
-    """PM-11: IGD+(R, R) == 0, eps+(R, R) == 0."""
-    R = np.array([[0.0, 0.5, 0.5], [0.5, 0.0, 0.5], [0.5, 0.5, 0.0], [0.2, 0.2, 0.6]])
+    """PM-11: IGD+(R, R) == 0, eps+(R, R) == 0 in 4D."""
+    R = np.array([
+        [0.0, 0.5, 0.5, 0.0],
+        [0.5, 0.0, 0.5, 0.0],
+        [0.5, 0.5, 0.0, 0.0],
+        [0.2, 0.2, 0.6, 0.2],
+    ])
     assert igd_plus(R, R) == 0.0
     assert eps_plus(R, R) == 0.0
 
 
 def test_pm12_igd_plus_cross_check_pymoo():
-    """PM-12: IGD+ cross-check vs pymoo.indicators.igd_plus.IGDPlus on 20 random cases -> |diff| <= 1e-9."""
+    """PM-12: 4D IGD+ cross-check vs pymoo.indicators.igd_plus.IGDPlus on 20 random cases -> |diff| <= 1e-9."""
     for s in range(20):
         rng = np.random.default_rng(200 + s)
-        R = rng.uniform(0.0, 1.0, size=(15, 3))
+        R = rng.uniform(0.0, 1.0, size=(15, 4))
         R = non_dominated_set(R, unique=True)
-        A = rng.uniform(0.0, 1.0, size=(10, 3))
+        A = rng.uniform(0.0, 1.0, size=(10, 4))
         A = non_dominated_set(A, unique=True)
 
         our_val = igd_plus(A, R)
@@ -181,32 +238,38 @@ def test_pm12_igd_plus_cross_check_pymoo():
         np.testing.assert_allclose(our_val, pymoo_val, atol=1e-9)
 
 
-def test_pm13_spread_3d():
-    """PM-13: Spread: A = {(0,.5,.5),(.25,.25,.5),(.5,0,.5)}, same R -> 0.5 (+- 1e-12); single-point A -> 1.0."""
-    R = np.array([[0.0, 0.5, 0.5], [0.5, 0.0, 0.5], [0.5, 0.5, 0.0], [0.2, 0.2, 0.6]])
-    A = np.array([[0.0, 0.5, 0.5], [0.25, 0.25, 0.5], [0.5, 0.0, 0.5]])
-    val = spread_3d(A, R)
-    np.testing.assert_allclose(val, 0.5, atol=1e-12)
+def test_pm13_spread_4d_and_3d():
+    """PM-13: Spread in 4D and legacy 3D: uniform front -> 0.5; single-point A -> 1.0."""
+    R3 = np.array([[0.0, 0.5, 0.5], [0.5, 0.0, 0.5], [0.5, 0.5, 0.0], [0.2, 0.2, 0.6]])
+    A3 = np.array([[0.0, 0.5, 0.5], [0.25, 0.25, 0.5], [0.5, 0.0, 0.5]])
+    np.testing.assert_allclose(spread_3d(A3, R3), 0.5, atol=1e-12)
+    assert spread_3d(np.array([[0.1, 0.2, 0.3]]), R3) == 1.0
 
-    single = np.array([[0.1, 0.2, 0.3]])
-    assert spread_3d(single, R) == 1.0
+    R4 = np.hstack([R3, np.zeros((len(R3), 1))])
+    A4 = np.hstack([A3, np.zeros((len(A3), 1))])
+    np.testing.assert_allclose(spread_4d(A4, R4), 0.5, atol=1e-12)
+    assert spread_4d(np.array([[0.1, 0.2, 0.3, 0.0]]), R4) == 1.0
 
 
 # ---------------------------------------------------------------------------
-# Empty-set and edge case rules PM-18
+# Empty-set, fallback penalized front, and status rules PM-18
 # ---------------------------------------------------------------------------
 
 
 def test_pm18_empty_set_and_status_rules(default_cfg: ExperimentConfig):
-    """PM-18: Verify empty-set rules of §8 for every indicator and compute_metrics_table."""
-    R = np.array([[0.0, 0.5, 0.5], [0.5, 0.0, 0.5], [0.5, 0.5, 0.0]])
-    empty = np.empty((0, 3), dtype=np.float64)
+    """PM-18: Verify empty-set, 4D penalized fallback, and status rules for compute_metrics_table."""
+    R = np.array([
+        [0.0, 0.5, 0.5, 0.0],
+        [0.5, 0.0, 0.5, 0.0],
+        [0.5, 0.5, 0.0, 0.0],
+    ])
+    empty = np.empty((0, 4), dtype=np.float64)
 
-    assert hv_3d(empty) == 0.0
+    assert hv_4d(empty) == 0.0
     assert relative_hv(empty, R) == 0.0
     assert np.isnan(igd_plus(empty, R))
     assert np.isnan(eps_plus(empty, R))
-    assert np.isnan(spread_3d(empty, R))
+    assert np.isnan(spread_4d(empty, R))
 
     # Test through compute_metrics_table with various run types
     valid_summary = RunSummary(
@@ -215,7 +278,7 @@ def test_pm18_empty_set_and_status_rules(default_cfg: ExperimentConfig):
         family="heuristic",
         seed=None,
         status="COMPLETED",
-        feasible_F3=np.array([[10.0, 5.0, 2.0]]),
+        F4=np.array([[10.0, 5.0, 2.0, 0.0]]),
         n_solutions=1,
         n_feasible=1,
         runtime_wall_s=0.05,
@@ -228,12 +291,25 @@ def test_pm18_empty_set_and_status_rules(default_cfg: ExperimentConfig):
         family="heuristic",
         seed=None,
         status="NO_FEASIBLE_FOUND",
-        feasible_F3=empty,
+        F4=empty,
         n_solutions=1,
         n_feasible=0,
         runtime_wall_s=0.04,
         runtime_cpu_s=0.04,
         evaluations=1,
+    )
+    fallback_penalized_summary = RunSummary(
+        instance_id="S1",
+        solver="saga",
+        family="metaheuristic",
+        seed=1,
+        status="NO_FEASIBLE_FOUND",
+        F4=np.array([[10.0, 5.0, 2.0, 3.0]]),
+        n_solutions=1,
+        n_feasible=0,
+        runtime_wall_s=0.08,
+        runtime_cpu_s=0.08,
+        evaluations=50,
     )
     not_run_summary = RunSummary(
         instance_id="S1",
@@ -241,7 +317,7 @@ def test_pm18_empty_set_and_status_rules(default_cfg: ExperimentConfig):
         family="exact",
         seed=None,
         status="NOT_RUN",
-        feasible_F3=empty,
+        F4=empty,
         n_solutions=0,
         n_feasible=0,
         runtime_wall_s=0.0,
@@ -255,7 +331,7 @@ def test_pm18_empty_set_and_status_rules(default_cfg: ExperimentConfig):
         family="metaheuristic",
         seed=1,
         status="ERROR",
-        feasible_F3=empty,
+        F4=empty,
         n_solutions=0,
         n_feasible=0,
         runtime_wall_s=0.1,
@@ -264,18 +340,24 @@ def test_pm18_empty_set_and_status_rules(default_cfg: ExperimentConfig):
         error=True,
     )
 
-    summaries = [valid_summary, empty_feasible_summary, not_run_summary, error_summary]
+    summaries = [
+        valid_summary,
+        empty_feasible_summary,
+        fallback_penalized_summary,
+        not_run_summary,
+        error_summary,
+    ]
     df = compute_metrics_table(summaries, default_cfg)
 
-    assert len(df) == 4
+    assert len(df) == 5
 
     # valid run
     r0 = df.iloc[0]
-    assert r0["hv_rel"] == 1.0
+    assert r0["hv_rel"] > 0.0
     assert not r0["not_run"]
     assert not r0["error"]
 
-    # no feasible found run
+    # empty front run
     r1 = df.iloc[1]
     assert r1["hv_abs_norm"] == 0.0
     assert r1["hv_rel"] == 0.0
@@ -284,42 +366,49 @@ def test_pm18_empty_set_and_status_rules(default_cfg: ExperimentConfig):
     assert np.isnan(r1["spread"])
     assert r1["runtime_wall_s"] == 0.04
 
-    # not_run record
+    # penalized f4 > 0 fallback run enters 4D Pareto evaluation with feasibility_rate=0
     r2 = df.iloc[2]
-    assert r2["not_run"] is True or r2["not_run"] == 1
-    assert np.isnan(r2["runtime_wall_s"])
-    assert r2["hv_rel"] == 0.0
+    assert r2["feasibility_rate"] == 0.0
+    assert r2["front_size"] == 1
+    assert np.isfinite(r2["igd_plus"])
+    assert r2["hv_rel"] < r0["hv_rel"]
+
+    # not_run record
+    r3 = df.iloc[3]
+    assert r3["not_run"] is True or r3["not_run"] == 1
+    assert np.isnan(r3["runtime_wall_s"])
+    assert r3["hv_rel"] == 0.0
 
     # error record
-    r3 = df.iloc[3]
-    assert r3["error"] is True or r3["error"] == 1
-    assert r3["runtime_wall_s"] == 0.1
-    assert r3["hv_rel"] == 0.0
+    r4 = df.iloc[4]
+    assert r4["error"] is True or r4["error"] == 1
+    assert r4["runtime_wall_s"] == 0.1
+    assert r4["hv_rel"] == 0.0
 
     # Aggregated table check
     agg = aggregate_by_instance_solver(df)
-    assert len(agg) == 4
+    assert len(agg) == 5
     milp_agg = agg[agg["solver"] == "milp_eps"].iloc[0]
     assert np.isnan(milp_agg["runtime_wall_s"])  # excluded from runtime aggregate
 
 
 # ---------------------------------------------------------------------------
-# Performance test PM-19
+# Performance test PM-19 (4D)
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.slow
 def test_pm19_hv_performance_5000_points():
-    """PM-19: Performance: HV for 5,000 random points < 5 s."""
+    """PM-19: Performance: 4D HV for 5,000 random points < 5 s."""
     import time
     rng = np.random.default_rng(999)
-    pts = rng.uniform(0.0, 1.0, size=(5000, 3))
-    r = np.array([1.1, 1.1, 1.1])
+    pts = rng.uniform(0.0, 1.0, size=(5000, 4))
+    r = np.array([1.1, 1.1, 1.1, 1.1])
 
     t0 = time.perf_counter()
-    vol = hv_3d(pts, r)
+    vol = hv_4d(pts, r)
     elapsed = time.perf_counter() - t0
 
     assert vol > 0.0
-    assert elapsed < 5.0, f"HV took {elapsed:.2f}s, exceeded 5s limit"
+    assert elapsed < 5.0, f"4D HV took {elapsed:.2f}s, exceeded 5s limit"
 

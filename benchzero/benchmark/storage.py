@@ -332,31 +332,31 @@ def load_summaries(
             npz_path, json_path = get_run_paths(run_dir, inst_id, solver, seed)
 
             if not_run:
-                feasible_F3 = np.empty((0, 3), dtype=np.float64)
+                F4 = np.empty((0, 4), dtype=np.float64)
                 wall_s = float("nan")
                 cpu_s = float("nan")
                 n_sols = 0
                 n_feas = 0
                 evals = None
             elif error:
-                feasible_F3 = np.empty((0, 3), dtype=np.float64)
+                F4 = np.empty((0, 4), dtype=np.float64)
                 wall_s = float(row["runtime_wall_s"]) if row["runtime_wall_s"] != "NaN" else 0.0
                 cpu_s = float(row["runtime_cpu_s"]) if row["runtime_cpu_s"] != "NaN" else 0.0
                 n_sols = int(row["n_solutions"])
                 n_feas = int(row["n_feasible"])
                 evals = int(row["evaluations"]) if row["evaluations"] else None
             else:
-                # Load arrays from .npz
+                # Load 4D (f1, f2, f3, f4) arrays from .npz (includes feasible
+                # and penalized f4 > 0 fallback fronts per Phase 2 F1/A4).
                 if npz_path.exists():
                     with np.load(npz_path) as data:
                         F = data["F"]
-                        feasible = data["feasible"]
-                    if len(feasible) > 0 and np.any(feasible):
-                        feasible_F3 = F[feasible, :3]
+                    if len(F) > 0:
+                        F4 = F[:, :4].astype(np.float64)
                     else:
-                        feasible_F3 = np.empty((0, 3), dtype=np.float64)
+                        F4 = np.empty((0, 4), dtype=np.float64)
                 else:
-                    feasible_F3 = np.empty((0, 3), dtype=np.float64)
+                    F4 = np.empty((0, 4), dtype=np.float64)
 
                 wall_s = float(row["runtime_wall_s"]) if row["runtime_wall_s"] != "NaN" else 0.0
                 cpu_s = float(row["runtime_cpu_s"]) if row["runtime_cpu_s"] != "NaN" else 0.0
@@ -373,7 +373,7 @@ def load_summaries(
                     family=row["family"],
                     seed=seed,
                     status=status_val,
-                    feasible_F3=feasible_F3,
+                    F4=F4,
                     n_solutions=n_sols,
                     n_feasible=n_feas,
                     runtime_wall_s=wall_s,
