@@ -87,18 +87,20 @@ def cmd_run(args: argparse.Namespace) -> int:
     cfg_path = Path(args.config)
     cfg = load_config(cfg_path)
 
-    # Smoke profile override
+    # Smoke profile override (reads configs/experiment.json["profiles"]["smoke"])
     profile = "official"
+    smoke_profile = cfg.profiles.get("smoke", {}) if args.smoke else {}
     if args.smoke:
         profile = "smoke"
         cfg = dataclasses.replace(
             cfg,
-            meta_population=10,
-            meta_max_evaluations=50,
-            meta_budget_seconds=5.0,
-            exact_budget_seconds=10.0,
-            stochastic_seeds=[1],
-            eps_grid_size=3,
+            meta_population=int(smoke_profile.get("meta_population", 10)),
+            meta_max_evaluations=int(smoke_profile.get("meta_max_evaluations", 2000)),
+            meta_budget_seconds=float(smoke_profile.get("meta_budget_seconds", 30.0)),
+            exact_budget_seconds=float(smoke_profile.get("exact_budget_seconds", 60.0)),
+            stochastic_seeds=list(smoke_profile.get("stochastic_seeds", [1])),
+            eps_grid_size=int(smoke_profile.get("eps_grid_size", 3)),
+            parallel_workers=int(smoke_profile.get("parallel_workers", 1)),
         )
 
     inst_path = Path(args.instances)
@@ -106,7 +108,7 @@ def cmd_run(args: argparse.Namespace) -> int:
 
     solvers = [s.strip() for s in args.solvers.split(",")] if args.solvers else None
     if args.smoke and not args.instance_ids:
-        instance_ids = ["S1", "S2", "M1"]
+        instance_ids = list(smoke_profile.get("instance_ids", ["S1", "S2", "M1"]))
     else:
         instance_ids = [i.strip() for i in args.instance_ids.split(",")] if args.instance_ids else None
 

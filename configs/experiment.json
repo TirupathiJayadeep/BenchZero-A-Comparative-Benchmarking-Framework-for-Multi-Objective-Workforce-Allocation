@@ -1,5 +1,6 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
+  "n_obj": 4,
   "lambda_penalty": 1.0,
   "feas_tol": 1e-9,
   "meta_population": 100,
@@ -12,6 +13,9 @@
   "sbx_eta": 15.0,
   "pm_eta": 20.0,
   "das_dennis_partitions": 6,
+  "ref_dirs_method": "energy",
+  "ref_dirs_seed": 1,
+  "moead_population": 100,
   "moead_neighbours": 15,
   "moead_prob_neighbor_mating": 0.9,
   "moead_nr": 2,
@@ -35,9 +39,11 @@
     "smoke": {
       "instance_ids": ["S1", "S2", "M1"],
       "stochastic_seeds": [1],
+      "meta_population": 100,
       "meta_max_evaluations": 2000,
       "meta_budget_seconds": 30.0,
       "exact_budget_seconds": 60.0,
+      "eps_grid_size": 3,
       "parallel_workers": 1
     }
   }

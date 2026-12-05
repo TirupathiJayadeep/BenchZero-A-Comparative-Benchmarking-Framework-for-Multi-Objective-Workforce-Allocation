@@ -135,14 +135,14 @@ def test_u18_feasibility_tolerance():
 
 
 def test_u19_feasibility_report_diagnostics(t0_instance):
-    """U-19: feasibility_report contains U, V, counts, max load; U + lam*V == f4."""
+    """U-19: feasibility_report contains raw U, V, counts, max load; U + lam*V == f4."""
     inst = t0_instance
-    X = np.array([[1, 1], [0, 0], [0, 0]], dtype=int)  # Task 1 under-staffed (1 of 2 assigned)
+    X = np.array([[1, 1], [0, 0], [0, 0]], dtype=int)  # Task 0 under-staffed (1 of 2 assigned)
     rep = feasibility_report(inst, X, lam=2.5)
 
     assert rep["is_feasible"] is False
     assert rep["structural_valid"] is True
-    assert rep["U"] == pytest.approx(0.5)  # 1/2 shortfall
+    assert rep["U"] == pytest.approx(1.0)  # 1 worker shortfall in raw units (Eq. 5)
     assert rep["V"] == pytest.approx(0.0)
     assert rep["f4"] == pytest.approx(rep["U"] + 2.5 * rep["V"])
     assert rep["n_staffing_violations"] == 1

@@ -184,6 +184,6 @@ def has_nontrivial_front(instance: WAPInstance, n_random: int = 200, min_front_s
     if feasible.sum() < min_front_size:
         return False
 
-    F_feas = F[feasible, :3]
-    mask = non_dominated_mask(F_feas, unique=True)
+    F_nd = F[feasible]
+    mask = non_dominated_mask(F_nd, unique=True)
     return mask.sum() >= min_front_size

@@ -1,12 +1,12 @@
 """Objective functions f1–f4 for the Workforce Allocation Problem.
 
-All functions follow the canonical mathematical model (MATHEMATICAL_MODEL.md §5).
+Implements Equations (2)–(5) of BenchZero.docx:
 - f1: Total labour cost (linear)
 - f2: Workload imbalance (population standard deviation, ddof=0)
-- f3: Skill mismatch (aggregate team skill-capacity shortfall) [D1 approved]
-- f4: Constraint violation (dimensionless penalty U + λ V) [D2 approved]
+- f3: Per-assignment skill mismatch: Σ_{i,j} x_ij ||max(0, d_j − s_i)||_1 (Eq. 4)
+- f4: Raw constraint-violation penalty U + λ V (Eq. 5, λ=1.0)
 
-Indicator space: (f1, f2, f3) on feasible solutions (f4 <= feas_tol).
+Optimization and Pareto evaluation use the full 4-objective space (f1, f2, f3, f4).
 """
 
 from __future__ import annotations
@@ -54,11 +54,22 @@ def f2_workload_imbalance(instance: WAPInstance, X: np.ndarray) -> float:
     return float(np.std(loads, ddof=0))
 
 
-def f3_skill_mismatch(instance: WAPInstance, X: np.ndarray) -> float:
-    """Skill mismatch: aggregate team skill-capacity shortfall (approved D1).
+def pair_skill_shortfall_matrix(instance: WAPInstance) -> np.ndarray:
+    """Compute the (n, m) matrix M_ij = ||max(0, d_j − s_i)||_1 for Eq. (4).
 
-    S_jk(X) = Σ_i s_ik · x_ij
-    f3 = Σ_j Σ_k max(0, d_jk − S_jk(X))
+    No cross-worker or cross-skill compensation occurs.
+    """
+    diff = np.maximum(
+        0.0,
+        instance.demand[np.newaxis, :, :] - instance.skills[:, np.newaxis, :],
+    )
+    return np.sum(diff, axis=2)
+
+
+def f3_skill_mismatch(instance: WAPInstance, X: np.ndarray) -> float:
+    """Per-assignment skill mismatch per Equation (4).
+
+    f3(X) = Σ_{i ∈ W} Σ_{j ∈ T} x_ij ||max(0, d_j − s_i)||_1
 
     Parameters
     ----------
@@ -70,20 +81,19 @@ def f3_skill_mismatch(instance: WAPInstance, X: np.ndarray) -> float:
     float
     """
     check_structure(instance, X)
-    supply = X.astype(np.float64).T @ instance.skills  # (m, K)
-    shortfall = np.maximum(0.0, instance.demand - supply)
-    return float(np.sum(shortfall))
+    M = pair_skill_shortfall_matrix(instance)
+    return float(np.sum(X.astype(np.float64) * M))
 
 
 def f4_constraint_violation(
     instance: WAPInstance, X: np.ndarray, lam: float = 1.0
 ) -> float:
-    """Dimensionless constraint-violation penalty (approved D2).
+    """Raw constraint-violation penalty per Equation (5).
 
     f4 = U(X) + λ V(X)
     where:
-      U(X) = Σ_j max(0, r_j − Σ_i x_ij) / r_j
-      V(X) = Σ_i max(0, L_i(X) − c_i) / c_i
+      U(X) = Σ_j max(0, r_j − Σ_i x_ij)
+      V(X) = Σ_i max(0, L_i(X) − c_i)
 
     Parameters
     ----------
@@ -117,12 +127,13 @@ def evaluate(
         [f1, f2, f3, f4]
     """
     check_structure(instance, X)
-    loads = X.astype(np.float64) @ instance.duration
+    X_flt = X.astype(np.float64)
+    loads = X_flt @ instance.duration
     f1 = float(np.sum(loads * instance.cost))
     f2 = float(np.std(loads, ddof=0))
 
-    supply = X.astype(np.float64).T @ instance.skills
-    f3 = float(np.sum(np.maximum(0.0, instance.demand - supply)))
+    M = pair_skill_shortfall_matrix(instance)
+    f3 = float(np.sum(X_flt * M))
 
     U, V = f4_components(instance, X)
     f4 = float(U + lam * V)
@@ -154,7 +165,6 @@ def evaluate_batch(
             f"(*, {instance.n}, {instance.m})"
         )
 
-    # Convert Xs to float64 for matrix multiplications
     Xs_flt = Xs.astype(np.float64)
 
     # 1. Loads: (pop_size, n) = Xs @ duration
@@ -166,25 +176,20 @@ def evaluate_batch(
     # f2: Workload imbalance (population std across workers, ddof=0)
     f2 = np.std(loads, axis=1, ddof=0)
 
-    # 2. Supply: (pop_size, m, K) = Xs^T @ skills
-    supply = np.einsum("pij,ik->pjk", Xs_flt, instance.skills)
-    shortfall = np.maximum(0.0, instance.demand[np.newaxis, :, :] - supply)
-    f3 = np.sum(shortfall, axis=(1, 2))
+    # f3: Per-assignment skill mismatch (Eq. 4)
+    M = pair_skill_shortfall_matrix(instance)
+    f3 = np.einsum("pij,ij->p", Xs_flt, M)
 
-    # 3. f4: Dimensionless constraint violation
-    # Under-staffing U(X)
+    # f4: Raw constraint violation (Eq. 5)
     workers_per_task = np.sum(Xs_flt, axis=1)  # (pop_size, m)
-    staff_shortfall = np.maximum(
-        0.0, instance.staffing[np.newaxis, :] - workers_per_task
-    ) / instance.staffing[np.newaxis, :]
-    U = np.sum(staff_shortfall, axis=1)
-
-    # Capacity overflow V(X)
-    cap_overflow = np.maximum(
-        0.0, loads - instance.capacity[np.newaxis, :]
-    ) / instance.capacity[np.newaxis, :]
-    V = np.sum(cap_overflow, axis=1)
-
+    U = np.sum(
+        np.maximum(0.0, instance.staffing[np.newaxis, :] - workers_per_task),
+        axis=1,
+    )
+    V = np.sum(
+        np.maximum(0.0, loads - instance.capacity[np.newaxis, :]),
+        axis=1,
+    )
     f4 = U + lam * V
 
     return np.column_stack([f1, f2, f3, f4]).astype(np.float64)

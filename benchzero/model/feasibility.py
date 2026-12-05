@@ -57,10 +57,10 @@ def check_structure(instance: WAPInstance, X: np.ndarray) -> None:
 
 
 def f4_components(instance: WAPInstance, X: np.ndarray) -> tuple[float, float]:
-    """Compute under-staffing U(X) and capacity overflow V(X) components.
+    """Compute raw unnormalized under-staffing U(X) and capacity overflow V(X) per Eq. (5).
 
-    U(X) = Σ_j max(0, r_j − Σ_i x_ij) / r_j
-    V(X) = Σ_i max(0, L_i(X) − c_i) / c_i
+    U(X) = Σ_j max(0, r_j − Σ_i x_ij)         (headcount shortfall)
+    V(X) = Σ_i max(0, L_i(X) − c_i)            (work-hour overflow)
 
     Parameters
     ----------
@@ -72,15 +72,15 @@ def f4_components(instance: WAPInstance, X: np.ndarray) -> tuple[float, float]:
     tuple[float, float]
         (U, V)
     """
-    # 1. Under-staffing U(X)
+    # 1. Under-staffing U(X) in raw worker counts
     assigned_workers = np.sum(X, axis=0)  # (m,)
     staffing_shortfall = np.maximum(0.0, instance.staffing - assigned_workers)
-    U = float(np.sum(staffing_shortfall / instance.staffing))
+    U = float(np.sum(staffing_shortfall))
 
-    # 2. Capacity overflow V(X)
+    # 2. Capacity overflow V(X) in raw work-hours
     loads = X.astype(np.float64) @ instance.duration  # (n,)
     capacity_overflow = np.maximum(0.0, loads - instance.capacity)
-    V = float(np.sum(capacity_overflow / instance.capacity))
+    V = float(np.sum(capacity_overflow))
 
     return U, V
 

@@ -20,17 +20,17 @@ from benchzero.model.objectives import (
 
 
 def independent_eval(instance: WAPInstance, X: np.ndarray, lam: float = 1.0) -> list[float]:
-    """Independent pure-Python re-implementation for test cross-validation (U-12)."""
+    """Independent pure-Python re-implementation of paper Equations (2)-(5) (U-12)."""
     n, m, K = instance.n, instance.m, instance.K
 
-    # f1
+    # f1 (Eq. 2)
     cost = 0.0
     for i in range(n):
         for j in range(m):
             if X[i, j]:
                 cost += instance.cost[i] * instance.duration[j]
 
-    # f2
+    # f2 (Eq. 3, population std)
     loads = [0.0] * n
     for i in range(n):
         for j in range(m):
@@ -40,58 +40,57 @@ def independent_eval(instance: WAPInstance, X: np.ndarray, lam: float = 1.0) -> 
     var = sum((L - mean_load) ** 2 for L in loads) / n
     f2 = var ** 0.5
 
-    # f3
+    # f3 (Eq. 4, per-assignment shortfall sum)
     shortfall = 0.0
-    for j in range(m):
-        for k in range(K):
-            supply = sum(instance.skills[i, k] for i in range(n) if X[i, j])
-            shortfall += max(0.0, instance.demand[j, k] - supply)
+    for i in range(n):
+        for j in range(m):
+            if X[i, j]:
+                for k in range(K):
+                    shortfall += max(0.0, instance.demand[j, k] - instance.skills[i, k])
 
-    # f4
-    # U
+    # f4 (Eq. 5, raw unnormalized penalty)
     U = 0.0
     for j in range(m):
         workers = sum(1 for i in range(n) if X[i, j])
-        U += max(0.0, instance.staffing[j] - workers) / instance.staffing[j]
+        U += max(0.0, instance.staffing[j] - workers)
 
-    # V
     V = 0.0
     for i in range(n):
-        V += max(0.0, loads[i] - instance.capacity[i]) / instance.capacity[i]
+        V += max(0.0, loads[i] - instance.capacity[i])
 
     f4 = U + lam * V
     return [cost, f2, shortfall, f4]
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# U-10: T0 Table of MATHEMATICAL_MODEL.md §11
+# U-10: T0 Worked Examples for Paper Equations (2)–(5)
 # ═══════════════════════════════════════════════════════════════════════════════
 
 def test_u10_t0_table(t0_instance):
-    """U-10: Mandatory T0 worked example rows 1–6."""
+    """U-10: Mandatory T0 worked example rows 1–6 under Eq. (2)-(5)."""
     inst = t0_instance
 
-    # Row 1: X = [[1,1],[1,0],[0,0]] -> f1=140, f2=2.494438, f3=0.4, f4=0.0
+    # Row 1: X = [[1,1],[1,0],[0,0]] -> f1=140, f2=2.494438, f3=1.5, f4=0.0
     X1 = np.array([[1, 1], [1, 0], [0, 0]], dtype=int)
     F1 = evaluate(inst, X1)
-    np.testing.assert_allclose(F1, [140.0, 2.494438, 0.4, 0.0], atol=1e-5)
+    np.testing.assert_allclose(F1, [140.0, 2.494438, 1.5, 0.0], atol=1e-5)
 
-    # Row 2: X = [[1,1],[0,0],[0,0]] -> f1=60, f2=2.828427, f3=0.9, f4=0.5
+    # Row 2: X = [[1,1],[0,0],[0,0]] -> f1=60, f2=2.828427, f3=0.9, f4=1.0
     X2 = np.array([[1, 1], [0, 0], [0, 0]], dtype=int)
     F2 = evaluate(inst, X2)
-    np.testing.assert_allclose(F2, [60.0, 2.828427, 0.9, 0.5], atol=1e-5)
+    np.testing.assert_allclose(F2, [60.0, 2.828427, 0.9, 1.0], atol=1e-5)
 
-    # Row 3: X = [[1,1],[1,1],[1,0]] -> f1=300, f2=0.942809, f3=0.0, f4=0.0
+    # Row 3: X = [[1,1],[1,1],[1,0]] -> f1=300, f2=0.942809, f3=2.2, f4=0.0
     X3 = np.array([[1, 1], [1, 1], [1, 0]], dtype=int)
     F3 = evaluate(inst, X3)
-    np.testing.assert_allclose(F3, [300.0, 0.942809, 0.0, 0.0], atol=1e-5)
+    np.testing.assert_allclose(F3, [300.0, 0.942809, 2.2, 0.0], atol=1e-5)
 
-    # Row 4: all zeros -> f1=0, f2=0, f3=2.4, f4=2.0
+    # Row 4: all zeros -> f1=0, f2=0, f3=0.0, f4=3.0
     X4 = np.zeros((3, 2), dtype=int)
     F4 = evaluate(inst, X4)
-    np.testing.assert_allclose(F4, [0.0, 0.0, 2.4, 2.0], atol=1e-5)
+    np.testing.assert_allclose(F4, [0.0, 0.0, 0.0, 3.0], atol=1e-5)
 
-    # Row 5: Row 1 with capacity c = (5, 6, 6) -> f4 = 0.2 (V = 1/5)
+    # Row 5: Row 1 with capacity c = (5, 6, 6) -> load[0]=6 exceeds 5 by 1 hour -> f4 = 1.0
     inst_c5 = WAPInstance(
         id="T0_C5", n=3, m=2, K=2,
         cost=inst.cost.copy(),
@@ -103,11 +102,11 @@ def test_u10_t0_table(t0_instance):
         staffing=inst.staffing.copy(),
     )
     F5 = evaluate(inst_c5, X1, lam=1.0)
-    np.testing.assert_allclose(F5, [140.0, 2.494438, 0.4, 0.2], atol=1e-5)
+    np.testing.assert_allclose(F5, [140.0, 2.494438, 1.5, 1.0], atol=1e-5)
 
-    # Row 6: Same with lambda = 2 -> f4 = 0.4
+    # Row 6: Same with lambda = 2 -> f4 = 2.0
     F6 = evaluate(inst_c5, X1, lam=2.0)
-    np.testing.assert_allclose(F6, [140.0, 2.494438, 0.4, 0.4], atol=1e-5)
+    np.testing.assert_allclose(F6, [140.0, 2.494438, 1.5, 2.0], atol=1e-5)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -160,15 +159,14 @@ def test_u16_f2_population_std(t0_instance):
     assert abs(f2 - 2.494438) < 1e-5
 
 
-def test_u17_f3_monotonicity(tiny_instances):
-    """U-17: Adding a worker to a task never increases f3."""
+def test_u17_f3_monotonicity_linear_eq4(tiny_instances):
+    """U-17 (Eq. 4): Adding a worker assignment increases or keeps f3 equal (linear non-negative M_ij >= 0)."""
     rng = np.random.default_rng(999)
     for inst in tiny_instances[:5]:
         for _ in range(20):
             X = ((rng.random((inst.n, inst.m)) > 0.6) & inst.availability).astype(int)
             f3_base = f3_skill_mismatch(inst, X)
 
-            # Find an unassigned available pair
             unassigned = np.argwhere((X == 0) & inst.availability)
             if len(unassigned) == 0:
                 continue
@@ -178,13 +176,11 @@ def test_u17_f3_monotonicity(tiny_instances):
             X_added[i, j] = 1
             f3_added = f3_skill_mismatch(inst, X_added)
 
-            assert f3_added <= f3_base + 1e-12, (
-                f"Adding worker {i} to task {j} increased f3 from {f3_base} to {f3_added}"
-            )
+            assert f3_added >= f3_base - 1e-12
 
 
-def test_u23_non_compensation():
-    """U-23 (D1): Demand (1,1); supply (2,0) or (0,2) gives f3 = 1.0 (no cross-skill compensation)."""
+def test_u23_non_compensation_per_assignment():
+    """U-23 (Eq. 4): No cross-skill and no cross-worker compensation in per-assignment f3."""
     inst = WAPInstance(
         id="NON_COMP", n=2, m=1, K=2,
         cost=np.array([10.0, 10.0]), capacity=np.array([10.0, 10.0]),
@@ -193,20 +189,18 @@ def test_u23_non_compensation():
         demand=np.array([[1.0, 1.0]]),
         duration=np.array([1.0]), staffing=np.array([1]),
     )
-    # Assign only worker 0: supply (2,0) against demand (1,1) -> shortfall (0, 1) -> f3 = 1.0
-    X_0 = np.array([[1], [0]], dtype=int)
-    assert f3_skill_mismatch(inst, X_0) == pytest.approx(1.0)
+    # Assign worker 0 alone: ||max(0, (1,1)-(2,0))||_1 = 1.0
+    assert f3_skill_mismatch(inst, np.array([[1], [0]], dtype=int)) == pytest.approx(1.0)
+    # Assign worker 1 alone: ||max(0, (1,1)-(0,2))||_1 = 1.0
+    assert f3_skill_mismatch(inst, np.array([[0], [1]], dtype=int)) == pytest.approx(1.0)
+    # Assign BOTH specialists: per Eq. (4), no cross-worker compensation -> 1.0 + 1.0 = 2.0
+    assert f3_skill_mismatch(inst, np.array([[1], [1]], dtype=int)) == pytest.approx(2.0)
 
-    # Assign only worker 1: supply (0,2) against demand (1,1) -> shortfall (1, 0) -> f3 = 1.0
-    X_1 = np.array([[0], [1]], dtype=int)
-    assert f3_skill_mismatch(inst, X_1) == pytest.approx(1.0)
 
-
-def test_u24_additive_capacities_no_surplus_credit():
-    """U-24 (D1): Additive capacities semantics with demand (1,1)."""
-    # 5 workers: W0=(1,0), W1=(0,1), W2=(0.6,0.6), W3=(0.6,0.6), W4=(0,0)
+def test_u24_per_assignment_shortfall_properties():
+    """U-24 (Eq. 4): Per-assignment shortfall worked cases with demand (1,1)."""
     inst = WAPInstance(
-        id="ADD_CAP", n=5, m=1, K=2,
+        id="PER_ASSIGN", n=5, m=1, K=2,
         cost=np.ones(5) * 10, capacity=np.ones(5) * 10,
         skills=np.array([
             [1.0, 0.0],
@@ -219,25 +213,14 @@ def test_u24_additive_capacities_no_surplus_credit():
         demand=np.array([[1.0, 1.0]]),
         duration=np.array([1.0]), staffing=np.array([1]),
     )
-    # Team {W0, W1}: supply (1,1) -> f3 = 0.0
-    X_01 = np.array([[1], [1], [0], [0], [0]], dtype=int)
-    assert f3_skill_mismatch(inst, X_01) == pytest.approx(0.0)
-
-    # Team {W2} alone: supply (0.6, 0.6) -> shortfall (0.4, 0.4) -> f3 = 0.8
-    X_2 = np.array([[0], [0], [1], [0], [0]], dtype=int)
-    assert f3_skill_mismatch(inst, X_2) == pytest.approx(0.8)
-
-    # Team {W2, W3}: supply (1.2, 1.2) -> f3 = 0.0 (surplus earns nothing)
-    X_23 = np.array([[0], [0], [1], [1], [0]], dtype=int)
-    assert f3_skill_mismatch(inst, X_23) == pytest.approx(0.0)
-
-    # Team {W2, W3, W4}: supply (1.2, 1.2) -> f3 = 0.0
-    X_234 = np.array([[0], [0], [1], [1], [1]], dtype=int)
-    assert f3_skill_mismatch(inst, X_234) == pytest.approx(0.0)
-
-    # Empty team: supply (0, 0) -> shortfall (1, 1) -> f3 = 2.0
-    X_empty = np.zeros((5, 1), dtype=int)
-    assert f3_skill_mismatch(inst, X_empty) == pytest.approx(2.0)
+    # Team {W0, W1}: 1.0 + 1.0 = 2.0
+    assert f3_skill_mismatch(inst, np.array([[1], [1], [0], [0], [0]], dtype=int)) == pytest.approx(2.0)
+    # W2 alone: (1-0.6) + (1-0.6) = 0.8
+    assert f3_skill_mismatch(inst, np.array([[0], [0], [1], [0], [0]], dtype=int)) == pytest.approx(0.8)
+    # Team {W2, W3}: 0.8 + 0.8 = 1.6
+    assert f3_skill_mismatch(inst, np.array([[0], [0], [1], [1], [0]], dtype=int)) == pytest.approx(1.6)
+    # Empty team: zero assigned -> f3 = 0.0
+    assert f3_skill_mismatch(inst, np.zeros((5, 1), dtype=int)) == pytest.approx(0.0)
 
 
 def test_ac_p2_3_evaluate_batch_performance_l5():

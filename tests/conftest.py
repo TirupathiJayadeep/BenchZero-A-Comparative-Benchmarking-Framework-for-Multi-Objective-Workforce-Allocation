@@ -90,6 +90,7 @@ def cfg_fast(default_cfg) -> ExperimentConfig:
     """Fast configuration for tests."""
     return ExperimentConfig(
         schema_version=default_cfg.schema_version,
+        n_obj=default_cfg.n_obj,
         lambda_penalty=default_cfg.lambda_penalty,
         feas_tol=default_cfg.feas_tol,
         meta_population=30,
@@ -102,6 +103,9 @@ def cfg_fast(default_cfg) -> ExperimentConfig:
         sbx_eta=default_cfg.sbx_eta,
         pm_eta=default_cfg.pm_eta,
         das_dennis_partitions=default_cfg.das_dennis_partitions,
+        ref_dirs_method=default_cfg.ref_dirs_method,
+        ref_dirs_seed=default_cfg.ref_dirs_seed,
+        moead_population=30,
         moead_neighbours=10,
         moead_prob_neighbor_mating=default_cfg.moead_prob_neighbor_mating,
         moead_nr=default_cfg.moead_nr,

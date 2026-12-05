@@ -22,9 +22,10 @@ _DEFAULT_CONFIG_PATH = _ROOT / "configs" / "experiment.json"
 class ExperimentConfig:
     """Immutable experiment configuration.
 
-    Attributes correspond strictly to BENCHMARK_DESIGN.md §2.
+    Attributes correspond strictly to the 4-objective paper protocol.
     """
     schema_version: int
+    n_obj: int
     lambda_penalty: float
     feas_tol: float
     meta_population: int
@@ -37,6 +38,9 @@ class ExperimentConfig:
     sbx_eta: float
     pm_eta: float
     das_dennis_partitions: int
+    ref_dirs_method: str
+    ref_dirs_seed: int
+    moead_population: int
     moead_neighbours: int
     moead_prob_neighbor_mating: float
     moead_nr: int
@@ -71,6 +75,7 @@ class ExperimentConfig:
 
 _EXPECTED_TYPES: dict[str, type | tuple[type, ...]] = {
     "schema_version": int,
+    "n_obj": int,
     "lambda_penalty": (int, float),
     "feas_tol": (int, float),
     "meta_population": int,
@@ -83,6 +88,9 @@ _EXPECTED_TYPES: dict[str, type | tuple[type, ...]] = {
     "sbx_eta": (int, float),
     "pm_eta": (int, float),
     "das_dennis_partitions": int,
+    "ref_dirs_method": str,
+    "ref_dirs_seed": int,
+    "moead_population": int,
     "moead_neighbours": int,
     "moead_prob_neighbor_mating": (int, float),
     "moead_nr": int,
@@ -185,6 +193,7 @@ def load_experiment_config(
     # Convert numeric fields to explicit types where needed
     return ExperimentConfig(
         schema_version=int(data["schema_version"]),
+        n_obj=int(data["n_obj"]),
         lambda_penalty=float(data["lambda_penalty"]),
         feas_tol=float(data["feas_tol"]),
         meta_population=int(data["meta_population"]),
@@ -197,6 +206,9 @@ def load_experiment_config(
         sbx_eta=float(data["sbx_eta"]),
         pm_eta=float(data["pm_eta"]),
         das_dennis_partitions=int(data["das_dennis_partitions"]),
+        ref_dirs_method=str(data["ref_dirs_method"]),
+        ref_dirs_seed=int(data["ref_dirs_seed"]),
+        moead_population=int(data["moead_population"]),
         moead_neighbours=int(data["moead_neighbours"]),
         moead_prob_neighbor_mating=float(data["moead_prob_neighbor_mating"]),
         moead_nr=int(data["moead_nr"]),

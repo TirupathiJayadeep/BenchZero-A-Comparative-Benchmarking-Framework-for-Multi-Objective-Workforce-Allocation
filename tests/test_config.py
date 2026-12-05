@@ -10,7 +10,8 @@ from benchzero.errors import ConfigError
 def test_default_config_loads_valid(default_cfg):
     """U-09: Default config loads into an immutable ExperimentConfig."""
     assert isinstance(default_cfg, ExperimentConfig)
-    assert default_cfg.schema_version == 1
+    assert default_cfg.schema_version == 2
+    assert default_cfg.n_obj == 4
     assert default_cfg.lambda_penalty == 1.0
     assert default_cfg.feas_tol == 1e-9
     assert default_cfg.meta_population == 100
@@ -23,6 +24,9 @@ def test_default_config_loads_valid(default_cfg):
     assert default_cfg.sbx_eta == 15.0
     assert default_cfg.pm_eta == 20.0
     assert default_cfg.das_dennis_partitions == 6
+    assert default_cfg.ref_dirs_method == "energy"
+    assert default_cfg.ref_dirs_seed == 1
+    assert default_cfg.moead_population == 100
     assert default_cfg.moead_neighbours == 15
     assert default_cfg.moead_prob_neighbor_mating == 0.9
     assert default_cfg.moead_nr == 2
