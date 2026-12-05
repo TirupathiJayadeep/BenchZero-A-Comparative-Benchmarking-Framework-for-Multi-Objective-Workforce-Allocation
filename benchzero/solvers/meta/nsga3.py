@@ -18,7 +18,6 @@ from pymoo.optimize import minimize
 from pymoo.termination.collection import TerminationCollection
 from pymoo.termination.max_eval import MaximumFunctionCallTermination
 from pymoo.termination.max_time import TimeBasedTermination
-from pymoo.util.ref_dirs import get_reference_directions
 
 from benchzero.config import ExperimentConfig
 from benchzero.instance.instance import WAPInstance
@@ -27,6 +26,7 @@ from benchzero.solvers.meta.common import (
     ArchiveCallback,
     WAPProblem,
     make_operators,
+    make_ref_dirs,
 )
 
 
@@ -56,9 +56,7 @@ class NSGA3Solver(SolverAdapter):
         crossover, mutation, sampling = make_operators(cfg, n_var)
         callback = ArchiveCallback(instance, cfg)
 
-        ref_dirs = get_reference_directions(
-            "das-dennis", 3, n_partitions=cfg.das_dennis_partitions
-        )
+        ref_dirs = make_ref_dirs(cfg)
 
         algorithm = NSGA3(
             ref_dirs=ref_dirs,
@@ -93,7 +91,7 @@ class NSGA3Solver(SolverAdapter):
         if stopped_by_time:
             termination_reason = "time_cap"
             status = RunStatus.TIME_LIMIT
-        elif callback.archive.size == 0:
+        elif not callback.archive.has_feasible:
             termination_reason = "eval_budget"
             status = RunStatus.NO_FEASIBLE_FOUND
         else:
@@ -107,6 +105,7 @@ class NSGA3Solver(SolverAdapter):
             "E": E,
             "final_population_feasible_fraction": callback.final_pop_feasible_fraction,
             "archive_size": callback.archive.size,
+            "has_feasible": callback.archive.has_feasible,
             "generations_completed": callback.generations,
             "pymoo_version": pymoo.__version__,
         }

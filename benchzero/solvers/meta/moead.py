@@ -1,14 +1,13 @@
-"""MOEA/D metaheuristic solver using Tchebycheff decomposition.
+"""MOEA/D metaheuristic solver using Tchebycheff decomposition (4D).
 
-See ALGORITHM_DESIGN.md §5.5 and DECISION_REGISTER.md D6, D13, D16.
-Custom implementation matching exact evaluation accounting and constraint handling:
-- N = 28 Das-Dennis reference directions (p=6)
+See ALGORITHM_DESIGN.md §5.5 and Phase 2 Decisions F1, F5.B, A4, A5:
+- N = 100 4D Riesz s-energy reference directions (or config ref_dirs_method)
 - T = moead_neighbours = 15
 - delta = moead_prob_neighbor_mating = 0.9
 - n_r = moead_nr = 2
 - Exact evaluation count E stop check precedes every child.
 - Feasibility-first replacement rule (better).
-- Feasible-only archive.
+- 4D feasible archive with penalized f4 > 0 fallback when no feasible solution exists.
 """
 
 from __future__ import annotations
@@ -19,20 +18,20 @@ import time
 import numpy as np
 import pymoo
 from pymoo.core.population import Population
-from pymoo.util.ref_dirs import get_reference_directions
 
 from benchzero.config import ExperimentConfig
 from benchzero.instance.instance import WAPInstance
 from benchzero.model.objectives import evaluate, evaluate_batch
-from benchzero.pareto.archive import Archive
 from benchzero.solvers.base import Family, RawSolve, RunStatus, SolverAdapter
 from benchzero.solvers.meta.common import (
     DummyBoxProblem,
+    FeasibleFallbackArchive,
     RunningNormalizer,
     better,
     decode_population,
     decode_single,
     make_operators,
+    make_ref_dirs,
 )
 
 
@@ -52,11 +51,10 @@ class MOEADSolver(SolverAdapter):
         cfg = self.cfg
         n_var = instance.n * instance.m
         E = cfg.meta_max_evaluations
+        n_obj = cfg.n_obj
 
-        # Reference directions W: N = 28 for p=6
-        W = get_reference_directions(
-            "das-dennis", 3, n_partitions=cfg.das_dennis_partitions
-        )
+        # Reference directions W (default N = 100 in 4D)
+        W = make_ref_dirs(cfg)
         N = len(W)
         T = min(cfg.moead_neighbours, N)
         delta = cfg.moead_prob_neighbor_mating
@@ -83,21 +81,18 @@ class MOEADSolver(SolverAdapter):
         pop_F4 = evaluate_batch(instance, pop_X_dec, lam=cfg.lambda_penalty)
         evaluations = N
 
-        pop_F3 = pop_F4[:, :3]
+        pop_F = pop_F4[:, :n_obj]
         pop_G = pop_F4[:, 3] - cfg.feas_tol
         pop_cv = np.maximum(pop_G, 0.0)
 
-        normalizer = RunningNormalizer(n_obj=3)
-        normalizer.update_ideal(pop_F3)
+        normalizer = RunningNormalizer(n_obj=n_obj)
+        normalizer.update_ideal(pop_F)
 
         feasible_mask = pop_G <= 0.0
-        normalizer.update_nadir(pop_F3, feasible_mask)
+        normalizer.update_nadir(pop_F, feasible_mask)
 
-        archive = Archive(dim=3)
-        if np.any(feasible_mask):
-            feas_indices = np.where(feasible_mask)[0]
-            payloads = [np.packbits(pop_X_dec[k].ravel()) for k in feas_indices]
-            archive.update(pop_F3[feasible_mask], payloads)
+        archive = FeasibleFallbackArchive(instance, dim=n_obj)
+        archive.update(pop_F, pop_X_dec, feasible_mask)
 
         t0 = time.perf_counter()
         generations_completed = 0
@@ -109,8 +104,9 @@ class MOEADSolver(SolverAdapter):
                 stopped_by_time = True
                 break
 
-            buffer_F3: list[np.ndarray] = []
-            buffer_payloads: list[np.ndarray] = []
+            buffer_F: list[np.ndarray] = []
+            buffer_X: list[np.ndarray] = []
+            buffer_feas: list[bool] = []
 
             for i in rng.permutation(N):
                 elapsed = time.perf_counter() - t0
@@ -144,55 +140,54 @@ class MOEADSolver(SolverAdapter):
                 child_F4 = evaluate(instance, child_X_dec, lam=cfg.lambda_penalty)
                 evaluations += 1
 
-                child_F3 = child_F4[:3]
+                child_F = child_F4[:n_obj]
                 child_G = child_F4[3] - cfg.feas_tol
                 child_cv = max(float(child_G), 0.0)
 
-                normalizer.update_ideal(child_F3)
+                normalizer.update_ideal(child_F)
 
-                if child_G <= 0.0:
-                    buffer_F3.append(child_F3)
-                    buffer_payloads.append(np.packbits(child_X_dec.ravel()))
+                buffer_F.append(child_F)
+                buffer_X.append(child_X_dec)
+                buffer_feas.append(bool(child_G <= 0.0))
 
                 # Replacement step
                 replaced = 0
                 for k in rng.permutation(pool):
                     if better(
-                        child_F3, child_cv, pop_F3[k], pop_cv[k], W[k], normalizer
+                        child_F, child_cv, pop_F[k], pop_cv[k], W[k], normalizer
                     ):
                         pop_x[k] = child_x_vec
-                        pop_F3[k] = child_F3
+                        pop_F[k] = child_F
                         pop_cv[k] = child_cv
                         pop_G[k] = child_G
                         replaced += 1
                     if replaced == n_r:
                         break
 
-            if buffer_F3:
-                archive.update(np.array(buffer_F3), buffer_payloads)
+            if buffer_F:
+                archive.update(
+                    np.array(buffer_F),
+                    buffer_X,
+                    np.array(buffer_feas, dtype=bool),
+                )
 
             feasible_mask = pop_G <= 0.0
-            normalizer.update_nadir(pop_F3, feasible_mask)
+            normalizer.update_nadir(pop_F, feasible_mask)
             generations_completed += 1
 
         # Final status derivation
         if stopped_by_time:
             termination_reason = "time_cap"
             status = RunStatus.TIME_LIMIT
-        elif archive.size == 0:
+        elif not archive.has_feasible:
             termination_reason = "eval_budget"
             status = RunStatus.NO_FEASIBLE_FOUND
         else:
             termination_reason = "eval_budget"
             status = RunStatus.COMPLETED
 
-        # Decode archive payloads
-        total_bits = instance.n * instance.m
-        Xs = []
-        for payload in archive.payload:
-            bits = np.unpackbits(payload)[:total_bits]
-            X = bits.reshape(instance.n, instance.m).astype(bool)
-            Xs.append(X)
+        # Decode active archive payloads
+        Xs = archive.get_Xs()
 
         final_feas_frac = float(np.mean(pop_G <= 0.0))
 
@@ -201,6 +196,7 @@ class MOEADSolver(SolverAdapter):
             "E": E,
             "final_population_feasible_fraction": final_feas_frac,
             "archive_size": archive.size,
+            "has_feasible": archive.has_feasible,
             "generations_completed": generations_completed,
             "pymoo_version": pymoo.__version__,
         }

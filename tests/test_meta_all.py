@@ -55,7 +55,7 @@ def test_sv31_nsga3_evaluations_count(t0_instance: WAPInstance, default_cfg: Exp
 
 
 def test_sv32_moead_evaluations_count_mid_sweep(t0_instance: WAPInstance, default_cfg: ExperimentConfig):
-    """SV-32: MOEA/D (N = 28), E = 300: evaluations == 300 (mid-sweep stop)."""
+    """SV-32: MOEA/D (N = 100), E = 300: evaluations == 300 (mid-sweep stop)."""
     cfg = dataclasses.replace(default_cfg, meta_max_evaluations=300)
     solver = make_solver("moead", cfg)
     res = solver.run(t0_instance, budget_s=10.0, seed=42)
@@ -64,6 +64,7 @@ def test_sv32_moead_evaluations_count_mid_sweep(t0_instance: WAPInstance, defaul
     assert res.evaluations == 300
     assert res.status == RunStatus.COMPLETED
     assert res.termination_reason == "eval_budget"
+    assert res.metadata["population"] == cfg.moead_population
 
 
 def test_sv33_saga_evaluations_count(t0_instance: WAPInstance, default_cfg: ExperimentConfig):
@@ -107,8 +108,8 @@ def test_sv34_time_cap_enforcement_all(solver_key: str, m1_instance: WAPInstance
 
 @pytest.mark.parametrize("solver_key", ["nsga3", "moead", "saga"])
 def test_meta_invariants_sv40_to_sv44(solver_key: str, t0_instance: WAPInstance, default_cfg: ExperimentConfig):
-    """SV-40..SV-44: Invariants for nsga3, moead, saga."""
-    pop = 28 if solver_key == "moead" else 30
+    """SV-40..SV-44: Invariants for nsga3, moead, saga in 4D."""
+    pop = default_cfg.moead_population if solver_key == "moead" else 30
     cfg = dataclasses.replace(default_cfg, meta_population=pop, meta_max_evaluations=200)
     solver = make_solver(solver_key, cfg)
 
@@ -121,15 +122,15 @@ def test_meta_invariants_sv40_to_sv44(solver_key: str, t0_instance: WAPInstance,
     for x1, x2 in zip(res1.X, res2.X):
         np.testing.assert_array_equal(x1, x2)
 
-    # SV-40: All returned solutions are feasible
-    if res1.n_solutions > 0:
+    # SV-40: All returned solutions are feasible when feasible solutions found
+    if res1.n_feasible > 0:
         assert res1.feasibility_rate == 1.0
         assert np.all(res1.feasible)
 
-    # SV-41: Mutually non-dominated and duplicate-free
+    # SV-41: Mutually non-dominated and duplicate-free in 4D
     if res1.n_solutions > 1:
-        mask = non_dominated_mask(res1.feasible_F3, unique=True)
-        assert np.all(mask), f"{solver_key} front has dominated or duplicate points"
+        mask = non_dominated_mask(res1.all_F4, unique=True)
+        assert np.all(mask), f"{solver_key} 4D front has dominated or duplicate points"
 
     # SV-44: Metadata keys present
     expected_keys = {
@@ -147,12 +148,18 @@ def test_meta_invariants_sv40_to_sv44(solver_key: str, t0_instance: WAPInstance,
     cfg_more = dataclasses.replace(default_cfg, meta_population=pop, meta_max_evaluations=300)
     res_more = make_solver(solver_key, cfg_more).run(t0_instance, budget_s=10.0, seed=123)
 
-    if res1.n_solutions > 0 and res_more.n_solutions > 0:
-        f1 = res1.feasible_F3
-        f_more = res_more.feasible_F3
+    if res1.n_feasible > 0 and res_more.n_feasible > 0:
+        f1 = res1.feasible_F4
+        f_more = res_more.feasible_F4
         for p1 in f1:
             weakly_dominated = any(np.all(p2 <= p1 + 1e-12) for p2 in f_more)
-            assert weakly_dominated, f"{solver_key}: point {p1} not weakly dominated by more-evaluations front"
+            assert weakly_dominated, f"{solver_key}: point {p1} not weakly dominated by more-evaluations 4D front"
+    elif res1.n_solutions > 0 and res_more.n_solutions > 0 and res1.n_feasible == 0 and res_more.n_feasible == 0:
+        f1 = res1.all_F4
+        f_more = res_more.all_F4
+        for p1 in f1:
+            weakly_dominated = any(np.all(p2 <= p1 + 1e-12) for p2 in f_more)
+            assert weakly_dominated, f"{solver_key}: fallback point {p1} not weakly dominated"
 
 
 # ---------------------------------------------------------------------------
@@ -163,7 +170,7 @@ def test_meta_invariants_sv40_to_sv44(solver_key: str, t0_instance: WAPInstance,
 @pytest.mark.parametrize("solver_key", ["nsga3", "moead", "saga"])
 def test_contract_sv01_to_sv06_meta(solver_key: str, t0_instance: WAPInstance, default_cfg: ExperimentConfig):
     """Contract tests SV-01..SV-06 for nsga3, moead, saga."""
-    pop = 28 if solver_key == "moead" else 30
+    pop = default_cfg.moead_population if solver_key == "moead" else 30
     cfg = dataclasses.replace(default_cfg, meta_population=pop, meta_max_evaluations=150)
     solver = make_solver(solver_key, cfg)
 
@@ -198,4 +205,38 @@ def test_contract_sv01_to_sv06_meta(solver_key: str, t0_instance: WAPInstance, d
     assert res.evaluations == 150
     assert res.model is None
     assert res.points is None
+
+
+def test_a4_no_capacity_repair_and_penalized_fallback(default_cfg: ExperimentConfig):
+    """Verify A4: decode_single does not repair capacity, and metaheuristics return penalized f4 > 0 fallback."""
+    from benchzero.solvers.meta.common import decode_single
+
+    tight_inst = WAPInstance(
+        id="A4_TIGHT",
+        n=2,
+        m=2,
+        K=2,
+        cost=np.array([10.0, 20.0]),
+        capacity=np.array([1.0, 1.0]),  # Below duration 4.0 -> every non-trivial assignment violates capacity
+        skills=np.array([[0.9, 0.1], [0.2, 0.8]]),
+        availability=np.ones((2, 2), dtype=bool),
+        demand=np.array([[0.8, 0.6], [0.5, 0.5]]),
+        duration=np.array([4.0, 4.0]),
+        staffing=np.array([1, 1], dtype=int),
+        seed=0,
+    )
+    # decode_single preserves x>=0.5 without stripping capacity-overloaded tasks
+    decoded = decode_single(np.ones(4), tight_inst)
+    assert np.all(decoded)
+
+    # All 4 metaheuristics return penalized f4 > 0 fallback points instead of empty fronts
+    for solver_key in ("nsga2", "nsga3", "moead", "saga"):
+        pop = default_cfg.moead_population if solver_key == "moead" else 20
+        cfg = dataclasses.replace(default_cfg, meta_population=pop, meta_max_evaluations=pop)
+        res = make_solver(solver_key, cfg).run(tight_inst, budget_s=10.0, seed=42)
+        assert res.status == RunStatus.NO_FEASIBLE_FOUND
+        assert res.n_solutions > 0
+        assert res.n_feasible == 0
+        assert np.all(res.F[:, 3] > cfg.feas_tol)
+        assert np.all(non_dominated_mask(res.all_F4, unique=True))
 

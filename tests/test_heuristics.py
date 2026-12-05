@@ -63,7 +63,7 @@ def test_sv10_greedy_cost_t0_hand_trace(t0_instance: WAPInstance, default_cfg: E
     Task 1 needs 1 worker (h=2): eligible with rem >= 2: worker 0 (rem 4), worker 1 (rem 2).
     Cheapest eligible is worker 0 -> picks 0.
     Expected X: [[1, 1], [1, 0], [0, 0]].
-    Expected F: (140.0, 2.494438..., 0.4, 0.0).
+    Expected F: (140.0, 2.494438..., 1.5, 0.0).
     """
     solver = make_solver("greedy_cost", default_cfg)
     res = solver.run(t0_instance, budget_s=10.0, seed=None)
@@ -81,7 +81,7 @@ def test_sv10_greedy_cost_t0_hand_trace(t0_instance: WAPInstance, default_cfg: E
     assert res.F.shape == (1, 4)
     np.testing.assert_allclose(res.F[0, 0], 140.0)
     np.testing.assert_allclose(res.F[0, 1], 2.494438257849294, rtol=1e-5)
-    np.testing.assert_allclose(res.F[0, 2], 0.4, atol=1e-12)
+    np.testing.assert_allclose(res.F[0, 2], 1.5, atol=1e-12)
     assert res.F[0, 3] <= default_cfg.feas_tol
     assert res.feasible[0] is True or res.feasible[0] == 1
     assert res.feasibility_rate == 1.0
@@ -108,7 +108,7 @@ def test_sv11_list_balance_t0_hand_trace(t0_instance: WAPInstance, default_cfg: 
     np.testing.assert_array_equal(res.X[0], expected_X)
     np.testing.assert_allclose(res.F[0, 0], 140.0)
     np.testing.assert_allclose(res.F[0, 1], 2.494438257849294, rtol=1e-5)
-    np.testing.assert_allclose(res.F[0, 2], 0.4, atol=1e-12)
+    np.testing.assert_allclose(res.F[0, 2], 1.5, atol=1e-12)
     assert res.feasible[0] is True or res.feasible[0] == 1
     assert res.metadata.get("understaffed_tasks") == []
 

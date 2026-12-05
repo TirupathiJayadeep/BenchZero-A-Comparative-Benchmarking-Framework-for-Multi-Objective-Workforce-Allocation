@@ -86,16 +86,16 @@ def test_sv40_sv41_sv44_meta_invariants(t0_instance: WAPInstance, default_cfg: E
     solver = NSGA2Solver(cfg)
     res = solver.run(t0_instance, budget_s=10.0, seed=123)
 
-    # SV-40: All returned solutions are feasible
-    if res.n_solutions > 0:
+    # SV-40: All returned solutions are feasible when feasible solutions found
+    if res.n_feasible > 0:
         assert res.feasibility_rate == 1.0
         assert np.all(res.feasible)
 
-    # SV-41: Mutually non-dominated and duplicate-free
+    # SV-41: Mutually non-dominated and duplicate-free in 4D
     if res.n_solutions > 1:
-        f3 = res.feasible_F3
-        mask = non_dominated_mask(f3, unique=True)
-        assert np.all(mask), "Returned front contains dominated or duplicate points"
+        f4 = res.all_F4
+        mask = non_dominated_mask(f4, unique=True)
+        assert np.all(mask), "Returned 4D front contains dominated or duplicate points"
 
     # SV-44: Metadata keys present
     expected_keys = {
@@ -132,19 +132,21 @@ def test_sv43_archive_monotonicity(t0_instance: WAPInstance, default_cfg: Experi
     res1 = NSGA2Solver(cfg1).run(t0_instance, budget_s=10.0, seed=77)
     res2 = NSGA2Solver(cfg2).run(t0_instance, budget_s=10.0, seed=77)
 
-    # If both found feasible points: every point in res1 must be weakly dominated by or equal to some point in res2
-    if res1.n_solutions > 0 and res2.n_solutions > 0:
-        f1 = res1.feasible_F3
-        f2 = res2.feasible_F3
-
+    # If both found feasible points (or both in fallback): 2E front weakly dominates E front in 4D
+    if res1.n_feasible > 0 and res2.n_feasible > 0:
+        f1 = res1.feasible_F4
+        f2 = res2.feasible_F4
         for p1 in f1:
-            weakly_dominated = False
-            for p2 in f2:
-                # p2 weakly dominates p1 if np.all(p2 <= p1 + 1e-12)
-                if np.all(p2 <= p1 + 1e-12):
-                    weakly_dominated = True
-                    break
-            assert weakly_dominated, f"Point {p1} from E=150 not weakly dominated by 2E front"
+            assert any(np.all(p2 <= p1 + 1e-12) for p2 in f2), (
+                f"Point {p1} from E=150 not weakly dominated by 2E 4D front"
+            )
+    elif res1.n_solutions > 0 and res2.n_solutions > 0 and res1.n_feasible == 0 and res2.n_feasible == 0:
+        f1 = res1.all_F4
+        f2 = res2.all_F4
+        for p1 in f1:
+            assert any(np.all(p2 <= p1 + 1e-12) for p2 in f2), (
+                f"Fallback point {p1} from E=150 not weakly dominated by 2E fallback front"
+            )
 
 
 def test_nsga2_contract_sv01_to_sv06(t0_instance: WAPInstance, default_cfg: ExperimentConfig):

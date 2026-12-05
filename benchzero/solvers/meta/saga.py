@@ -1,13 +1,12 @@
-"""SA-GA hybrid metaheuristic solver.
+"""SA-GA hybrid metaheuristic solver (4D).
 
-See ALGORITHM_DESIGN.md §5.6 and DECISION_REGISTER.md D13, D16.
-Hybrid of genetic algorithm operators and simulated annealing acceptance:
+See ALGORITHM_DESIGN.md §5.6 and Phase 2 Decisions F1, F5.B, A4, A5:
 - Population P = meta_population (100)
-- Cyclical Das-Dennis weight vectors: w_i = W[i mod 28]
+- Cyclical 4D weight vectors: w_i = W[i mod len(W)]
 - Temperature schedule: T_g = saga_T0 * (saga_alpha ** g)
 - Feasibility-first + Metropolis acceptance
 - Exact evaluation count termination
-- Feasible-only archive
+- 4D feasible archive with penalized f4 > 0 fallback when no feasible solution exists.
 """
 
 from __future__ import annotations
@@ -18,19 +17,19 @@ import time
 import numpy as np
 import pymoo
 from pymoo.core.population import Population
-from pymoo.util.ref_dirs import get_reference_directions
 
 from benchzero.config import ExperimentConfig
 from benchzero.instance.instance import WAPInstance
 from benchzero.model.objectives import evaluate, evaluate_batch
-from benchzero.pareto.archive import Archive
 from benchzero.solvers.base import Family, RawSolve, RunStatus, SolverAdapter
 from benchzero.solvers.meta.common import (
     DummyBoxProblem,
+    FeasibleFallbackArchive,
     RunningNormalizer,
     decode_population,
     decode_single,
     make_operators,
+    make_ref_dirs,
 )
 
 
@@ -51,11 +50,10 @@ class SAGASolver(SolverAdapter):
         n_var = instance.n * instance.m
         E = cfg.meta_max_evaluations
         P = cfg.meta_population
+        n_obj = cfg.n_obj
 
-        # Reference directions W: N = 28 for p=6
-        W = get_reference_directions(
-            "das-dennis", 3, n_partitions=cfg.das_dennis_partitions
-        )
+        # Reference directions W (default N = 100 in 4D)
+        W = make_ref_dirs(cfg)
         N_weights = len(W)
 
         # Seed RNG
@@ -72,21 +70,18 @@ class SAGASolver(SolverAdapter):
         pop_F4 = evaluate_batch(instance, pop_X_dec, lam=cfg.lambda_penalty)
         evaluations = P
 
-        pop_F3 = pop_F4[:, :3]
+        pop_F = pop_F4[:, :n_obj]
         pop_G = pop_F4[:, 3] - cfg.feas_tol
         pop_cv = np.maximum(pop_G, 0.0)
 
-        normalizer = RunningNormalizer(n_obj=3)
-        normalizer.update_ideal(pop_F3)
+        normalizer = RunningNormalizer(n_obj=n_obj)
+        normalizer.update_ideal(pop_F)
 
         feasible_mask = pop_G <= 0.0
-        normalizer.update_nadir(pop_F3, feasible_mask)
+        normalizer.update_nadir(pop_F, feasible_mask)
 
-        archive = Archive(dim=3)
-        if np.any(feasible_mask):
-            feas_indices = np.where(feasible_mask)[0]
-            payloads = [np.packbits(pop_X_dec[k].ravel()) for k in feas_indices]
-            archive.update(pop_F3[feasible_mask], payloads)
+        archive = FeasibleFallbackArchive(instance, dim=n_obj)
+        archive.update(pop_F, pop_X_dec, feasible_mask)
 
         t0 = time.perf_counter()
         g = 0
@@ -100,8 +95,9 @@ class SAGASolver(SolverAdapter):
 
             T = cfg.saga_T0 * (cfg.saga_alpha ** g)
 
-            buffer_F3: list[np.ndarray] = []
-            buffer_payloads: list[np.ndarray] = []
+            buffer_F: list[np.ndarray] = []
+            buffer_X: list[np.ndarray] = []
+            buffer_feas: list[bool] = []
 
             for i in range(P):
                 elapsed = time.perf_counter() - t0
@@ -130,15 +126,15 @@ class SAGASolver(SolverAdapter):
                 child_F4 = evaluate(instance, child_X_dec, lam=cfg.lambda_penalty)
                 evaluations += 1
 
-                child_F3 = child_F4[:3]
+                child_F = child_F4[:n_obj]
                 child_G = child_F4[3] - cfg.feas_tol
                 child_cv = max(float(child_G), 0.0)
 
-                normalizer.update_ideal(child_F3)
+                normalizer.update_ideal(child_F)
 
-                if child_G <= 0.0:
-                    buffer_F3.append(child_F3)
-                    buffer_payloads.append(np.packbits(child_X_dec.ravel()))
+                buffer_F.append(child_F)
+                buffer_X.append(child_X_dec)
+                buffer_feas.append(bool(child_G <= 0.0))
 
                 # Weight for individual i
                 w_i = W[i % N_weights]
@@ -151,8 +147,8 @@ class SAGASolver(SolverAdapter):
                     accept = False
                 else:
                     delta = normalizer.tchebycheff(
-                        child_F3, w_i
-                    ) - normalizer.tchebycheff(pop_F3[i], w_i)
+                        child_F, w_i
+                    ) - normalizer.tchebycheff(pop_F[i], w_i)
                     if delta <= 0.0:
                         accept = True
                     elif T < 1e-300:
@@ -163,35 +159,34 @@ class SAGASolver(SolverAdapter):
 
                 if accept:
                     pop_x[i] = child_x_vec
-                    pop_F3[i] = child_F3
+                    pop_F[i] = child_F
                     pop_cv[i] = child_cv
                     pop_G[i] = child_G
 
-            if buffer_F3:
-                archive.update(np.array(buffer_F3), buffer_payloads)
+            if buffer_F:
+                archive.update(
+                    np.array(buffer_F),
+                    buffer_X,
+                    np.array(buffer_feas, dtype=bool),
+                )
 
             feasible_mask = pop_G <= 0.0
-            normalizer.update_nadir(pop_F3, feasible_mask)
+            normalizer.update_nadir(pop_F, feasible_mask)
             g += 1
 
         # Final status derivation
         if stopped_by_time:
             termination_reason = "time_cap"
             status = RunStatus.TIME_LIMIT
-        elif archive.size == 0:
+        elif not archive.has_feasible:
             termination_reason = "eval_budget"
             status = RunStatus.NO_FEASIBLE_FOUND
         else:
             termination_reason = "eval_budget"
             status = RunStatus.COMPLETED
 
-        # Decode archive payloads
-        total_bits = instance.n * instance.m
-        Xs = []
-        for payload in archive.payload:
-            bits = np.unpackbits(payload)[:total_bits]
-            X = bits.reshape(instance.n, instance.m).astype(bool)
-            Xs.append(X)
+        # Decode active archive payloads
+        Xs = archive.get_Xs()
 
         final_feas_frac = float(np.mean(pop_G <= 0.0))
 
@@ -200,6 +195,7 @@ class SAGASolver(SolverAdapter):
             "E": E,
             "final_population_feasible_fraction": final_feas_frac,
             "archive_size": archive.size,
+            "has_feasible": archive.has_feasible,
             "generations_completed": g,
             "pymoo_version": pymoo.__version__,
         }

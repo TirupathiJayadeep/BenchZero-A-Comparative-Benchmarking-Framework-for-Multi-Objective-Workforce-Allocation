@@ -87,14 +87,14 @@ class NSGA2Solver(SolverAdapter):
         if stopped_by_time:
             termination_reason = "time_cap"
             status = RunStatus.TIME_LIMIT
-        elif callback.archive.size == 0:
+        elif not callback.archive.has_feasible:
             termination_reason = "eval_budget"
             status = RunStatus.NO_FEASIBLE_FOUND
         else:
             termination_reason = "eval_budget"
             status = RunStatus.COMPLETED
 
-        # Extract archive contents as decoded bool matrices
+        # Extract active archive contents (feasible if any, else penalized 4D fallback)
         Xs = callback.get_archive_Xs()
 
         metadata = {
@@ -102,6 +102,7 @@ class NSGA2Solver(SolverAdapter):
             "E": E,
             "final_population_feasible_fraction": callback.final_pop_feasible_fraction,
             "archive_size": callback.archive.size,
+            "has_feasible": callback.archive.has_feasible,
             "generations_completed": callback.generations,
             "pymoo_version": pymoo.__version__,
         }

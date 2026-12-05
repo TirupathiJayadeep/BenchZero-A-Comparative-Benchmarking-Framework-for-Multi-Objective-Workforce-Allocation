@@ -1,18 +1,17 @@
-"""Shared metaheuristic components.
+"""Shared metaheuristic components (4-objective formulation).
 
-See ALGORITHM_DESIGN.md §1 and §5.1–5.2.
+See ALGORITHM_DESIGN.md §1, §5.1–5.2, and Phase 2 Decisions F1, F5.B, A4, A5.
 Contains:
-- WAPProblem: pymoo Problem wrapping WAP objectives with constraint handling.
-- decode_population: genotype → bool (n, m) with availability mask and capacity repair.
+- decode_single / decode_population: threshold + availability mask (no capacity repair per A4).
+- WAPProblem: pymoo Problem wrapping all 4 objectives F=(f1,f2,f3,f4) and G=(f4 - feas_tol).
 - make_operators: SBX + PolynomialMutation factory with correct prob_var.
-- ArchiveCallback: pymoo Callback collecting feasible population members into Archive.
-- RunningNormalizer: online ideal/nadir tracker for MOEA/D and SA-GA.
+- make_ref_dirs: 4D reference direction factory (Riesz s-energy N=100 or Das-Dennis).
+- FeasibleFallbackArchive / ArchiveCallback: feasible 4D archive with f4 > 0 fallback.
+- RunningNormalizer: online ideal/nadir tracker in 4D for MOEA/D and SA-GA.
 - better: feasibility-first comparison for MOEA/D and SA-GA.
 """
 
 from __future__ import annotations
-
-import time
 
 import numpy as np
 from pymoo.core.callback import Callback
@@ -20,6 +19,7 @@ from pymoo.core.problem import Problem
 from pymoo.operators.crossover.sbx import SBX
 from pymoo.operators.mutation.pm import PolynomialMutation
 from pymoo.operators.sampling.rnd import FloatRandomSampling
+from pymoo.util.ref_dirs import get_reference_directions
 
 from benchzero.config import ExperimentConfig
 from benchzero.instance.instance import WAPInstance
@@ -28,45 +28,18 @@ from benchzero.pareto.archive import Archive
 
 
 # ---------------------------------------------------------------------------
-# Decoding and repair — ALGORITHM_DESIGN §1.1
+# Decoding — A4 (threshold + availability mask; f4 penalizes capacity/staffing)
 # ---------------------------------------------------------------------------
 
 
 def decode_single(x_row: np.ndarray, instance: WAPInstance) -> np.ndarray:
     """Decode a single genotype vector into a bool (n, m) assignment matrix.
 
-    Steps per ALGORITHM_DESIGN §1.1:
-    1. Threshold at 0.5 AND availability mask.
-    2. Repair capacity violations (drop shortest-duration assigned task first).
-
-    Parameters
-    ----------
-    x_row : np.ndarray, shape (n*m,)
-    instance : WAPInstance
-
-    Returns
-    -------
-    np.ndarray, shape (n, m), dtype bool
+    Applies threshold at 0.5 and hard availability mask without capacity repair
+    per Author Decision A4 so f4 = U + lambda * V operates natively in 4D search.
     """
     n, m = instance.n, instance.m
-    X = (x_row.reshape(n, m) >= 0.5) & instance.availability
-
-    # Repair capacity violations: for each overloaded worker,
-    # drop assigned tasks sorted by (h[j] ascending, j ascending)
-    loads = X.astype(np.float64) @ instance.duration
-    for i in range(n):
-        if loads[i] <= instance.capacity[i]:
-            continue
-        assigned = np.where(X[i])[0]
-        # Sort by (duration ascending, j ascending)
-        order = sorted(assigned, key=lambda j: (float(instance.duration[j]), j))
-        for j in order:
-            if loads[i] <= instance.capacity[i]:
-                break
-            X[i, j] = False
-            loads[i] -= instance.duration[j]
-
-    return X
+    return (x_row.reshape(n, m) >= 0.5) & instance.availability
 
 
 def decode_population(x: np.ndarray, instance: WAPInstance) -> np.ndarray:
@@ -102,10 +75,10 @@ class DummyBoxProblem(Problem):
 
 
 class WAPProblem(Problem):
-    """pymoo Problem wrapping the WAP multi-objective optimization.
+    """pymoo Problem wrapping the 4-objective WAP optimization.
 
-    n_var = n*m, xl = 0, xu = 1, n_obj = 3, n_ieq_constr = 1.
-    _evaluate decodes, calls evaluate_batch, sets F = f[:, :3], G = (f4 - feas_tol).
+    n_var = n*m, xl = 0, xu = 1, n_obj = cfg.n_obj (4), n_ieq_constr = 1.
+    _evaluate decodes, calls evaluate_batch, sets F = F4[:, :n_obj], G = (f4 - feas_tol).
     """
 
     def __init__(self, instance: WAPInstance, cfg: ExperimentConfig):
@@ -115,7 +88,7 @@ class WAPProblem(Problem):
         n_var = instance.n * instance.m
         super().__init__(
             n_var=n_var,
-            n_obj=3,
+            n_obj=cfg.n_obj,
             n_ieq_constr=1,
             xl=0.0,
             xu=1.0,
@@ -125,7 +98,7 @@ class WAPProblem(Problem):
     def _evaluate(self, x: np.ndarray, out: dict, *args, **kwargs):
         Xs = decode_population(x, self.instance)
         F4 = evaluate_batch(self.instance, Xs, lam=self.cfg.lambda_penalty)
-        out["F"] = F4[:, :3]
+        out["F"] = F4[:, : self.cfg.n_obj]
         out["G"] = (F4[:, 3] - self.cfg.feas_tol)[:, None]
         self._eval_count += x.shape[0]
 
@@ -158,24 +131,79 @@ def make_operators(cfg: ExperimentConfig, n_var: int):
     return crossover, mutation, sampling
 
 
+def make_ref_dirs(cfg: ExperimentConfig) -> np.ndarray:
+    """Create 4D (or cfg.n_obj) reference directions per F5.B / A5."""
+    if cfg.ref_dirs_method == "das-dennis":
+        return get_reference_directions(
+            "das-dennis",
+            cfg.n_obj,
+            n_partitions=cfg.das_dennis_partitions,
+        )
+    return get_reference_directions(
+        cfg.ref_dirs_method,
+        cfg.n_obj,
+        n_points=cfg.moead_population,
+        seed=cfg.ref_dirs_seed,
+    )
+
+
 # ---------------------------------------------------------------------------
-# ArchiveCallback — ALGORITHM_DESIGN §5.2
+# Feasible + penalized-fallback 4D archive & ArchiveCallback — A4
 # ---------------------------------------------------------------------------
+
+
+class FeasibleFallbackArchive:
+    """4D Pareto archive retaining feasible solutions if any, else f4 > 0 fallback."""
+
+    def __init__(self, instance: WAPInstance, dim: int = 4):
+        self.instance = instance
+        self.feasible = Archive(dim=dim)
+        self.fallback = Archive(dim=dim)
+
+    @property
+    def has_feasible(self) -> bool:
+        return self.feasible.size > 0
+
+    @property
+    def active_archive(self) -> Archive:
+        return self.feasible if self.feasible.size > 0 else self.fallback
+
+    @property
+    def size(self) -> int:
+        return self.active_archive.size
+
+    def update(
+        self, F: np.ndarray, Xs_dec: np.ndarray | list[np.ndarray], feasible_mask: np.ndarray
+    ) -> None:
+        """Insert feasible solutions into main archive, or infeasible into fallback."""
+        if len(F) == 0:
+            return
+        if np.any(feasible_mask):
+            idx = np.where(feasible_mask)[0]
+            payloads = [np.packbits(Xs_dec[k].ravel()) for k in idx]
+            self.feasible.update(F[idx], payloads)
+        elif self.feasible.size == 0:
+            payloads = [np.packbits(Xs_dec[k].ravel()) for k in range(len(F))]
+            self.fallback.update(F, payloads)
+
+    def get_Xs(self) -> list[np.ndarray]:
+        """Decode active archive payloads back to bool (n, m) matrices."""
+        n, m = self.instance.n, self.instance.m
+        total_bits = n * m
+        return [
+            np.unpackbits(payload)[:total_bits].reshape(n, m).astype(bool)
+            for payload in self.active_archive.payload
+        ]
 
 
 class ArchiveCallback(Callback):
-    """pymoo Callback collecting feasible population members into an Archive.
-
-    Every time the algorithm notifies (after each generation), feasible members
-    of the current population (CV = 0) are decoded and their (f1, f2, f3) and
-    bit-packed X are passed to Archive.update().
-    """
+    """pymoo Callback collecting population members into a FeasibleFallbackArchive."""
 
     def __init__(self, instance: WAPInstance, cfg: ExperimentConfig):
         super().__init__()
         self.instance = instance
         self.cfg = cfg
-        self.archive = Archive(dim=3)
+        self.archive = FeasibleFallbackArchive(instance, dim=cfg.n_obj)
         self.generations = 0
         self.final_pop_feasible_fraction = 0.0
 
@@ -193,52 +221,37 @@ class ArchiveCallback(Callback):
         if x is None or F is None or G is None:
             return
 
-        # Feasible mask: G <= 0 (constraint satisfied)
+        # Feasible mask: G <= 0 (f4 <= feas_tol)
         G_flat = G.ravel() if G.ndim == 2 and G.shape[1] == 1 else G
         feasible_mask = G_flat <= 0.0
         n_feasible = int(np.sum(feasible_mask))
         self.final_pop_feasible_fraction = float(n_feasible / len(pop))
 
-        if n_feasible == 0:
-            return
-
-        x_feas = x[feasible_mask]
-        F3_feas = F[feasible_mask]  # (f1, f2, f3)
-
-        # Decode feasible genotypes to bool matrices for packbits
-        Xs_feas = decode_population(x_feas, self.instance)
-
-        # Pack bool matrices as payload
-        payloads = []
-        for i in range(len(Xs_feas)):
-            payloads.append(np.packbits(Xs_feas[i].ravel()))
-
-        self.archive.update(F3_feas, payloads)
+        if n_feasible > 0:
+            Xs_feas = decode_population(x[feasible_mask], self.instance)
+            self.archive.update(
+                F[feasible_mask],
+                Xs_feas,
+                np.ones(len(Xs_feas), dtype=bool),
+            )
+        elif not self.archive.has_feasible:
+            Xs_all = decode_population(x, self.instance)
+            self.archive.update(F, Xs_all, np.zeros(len(Xs_all), dtype=bool))
 
     def get_archive_Xs(self) -> list[np.ndarray]:
-        """Decode archive payloads back to bool (n, m) matrices."""
-        n, m = self.instance.n, self.instance.m
-        total_bits = n * m
-        result = []
-        for payload in self.archive.payload:
-            bits = np.unpackbits(payload)[:total_bits]
-            X = bits.reshape(n, m).astype(bool)
-            result.append(X)
-        return result
+        """Decode active archive payloads back to bool (n, m) matrices."""
+        return self.archive.get_Xs()
 
 
 # ---------------------------------------------------------------------------
-# RunningNormalizer — ALGORITHM_DESIGN §1.3
+# RunningNormalizer — ALGORITHM_DESIGN §1.3 (default 4D)
 # ---------------------------------------------------------------------------
 
 
 class RunningNormalizer:
-    """Online ideal/nadir tracker for Tchebycheff decomposition.
+    """Online ideal/nadir tracker for Tchebycheff decomposition."""
 
-    See ALGORITHM_DESIGN §1.3.
-    """
-
-    def __init__(self, n_obj: int = 3):
+    def __init__(self, n_obj: int = 4):
         self.n_obj = n_obj
         self.ideal = np.full(n_obj, np.inf, dtype=np.float64)
         self.nadir = np.full(n_obj, -np.inf, dtype=np.float64)
