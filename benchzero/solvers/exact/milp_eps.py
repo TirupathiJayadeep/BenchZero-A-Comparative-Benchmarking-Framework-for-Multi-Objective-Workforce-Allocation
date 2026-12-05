@@ -1,28 +1,32 @@
-"""MILP + augmented epsilon-constraint exact solver (milp_eps).
+"""Exact MIQCP / SOCP + augmented epsilon-constraint solver (milp_eps).
 
-See ALGORITHM_DESIGN.md §6 and MATHEMATICAL_MODEL.md §8.1, §8.3.
-Solves the linear MAD proxy model:
-- Model name: "milp_mad_proxy"
-- Backend: scipy.optimize.milp (HiGHS)
-- Objective: min f1 / r1 - delta * (s2 / r2 + s3 / r3) with delta = eps_delta (1e-3)
-- Constraints M1..M6 per MM §8.1
-- Payoff table (F1, MAD, F3 proxy)
-- Roll-forward budget allocation
-- PointStatus mapping and per-point records
+See BenchZero.docx Section 3–4 and Phase 2 Decisions F2, F4, F5.A, A2:
+- Model name: "exact_miqcp_eps"
+- Backend: PySCIPOpt (SCIP single-threaded MIQCP/SOCP solver)
+- Objectives (all exact):
+  * f1 = sum_{i,j} rho_i h_j x_{ij}  (linear)
+  * f2 = sqrt((1/n) sum_i (L_i - L_bar)^2)  via SOC constraint sum d_i^2 <= n f2^2
+  * f3 = sum_{i,j} x_{ij} sum_k max(0, d_jk - s_ik)  (linear per Eq. 4)
+  * f4 = 0 enforced by hard constraints C1 (capacity), C2 (availability), C3 (staffing), C4 (binary)
+- Single-threaded enforcement: parallel/maxnthreads=1, lp/threads=1, timing/clocktype=2
+- Payoff table (f1, f2, f3) + 2D augmented epsilon-constraint grid sweep over (f2, f3)
+- Shared roll-forward wall-clock budget across payoff and grid stages
 """
 
 from __future__ import annotations
 
 import os
 import time
+from typing import Any
 
 import numpy as np
-import scipy
-from scipy.optimize import LinearConstraint, milp
-from scipy.sparse import coo_matrix
+import pyscipopt
+from pyscipopt import Model, quicksum
 
 from benchzero.config import ExperimentConfig
 from benchzero.instance.instance import WAPInstance
+from benchzero.model.objectives import evaluate, evaluate_batch, pair_skill_shortfall_matrix
+from benchzero.pareto.dominance import non_dominated_mask
 from benchzero.solvers.base import (
     Family,
     PointStatus,
@@ -31,61 +35,198 @@ from benchzero.solvers.base import (
     SolverAdapter,
 )
 
+MODEL_NAME = "exact_miqcp_eps"
+
+
+def map_scip_status(
+    model: Model,
+    mip_rel_gap: float = 1e-6,
+) -> tuple[PointStatus, str]:
+    """Map PySCIPOpt solve status to BenchZero PointStatus and termination reason."""
+    st = str(model.getStatus()).lower()
+    has_sol = model.getNSols() > 0
+
+    if st == "optimal":
+        try:
+            gap = float(model.getGap())
+        except Exception:
+            gap = 0.0
+        if gap <= mip_rel_gap + 1e-12:
+            return PointStatus.OPTIMAL, "optimal"
+        return PointStatus.FEASIBLE, "mip_gap_incumbent"
+
+    if st in ("timelimit", "bestsollimit"):
+        if has_sol:
+            return PointStatus.FEASIBLE, "time_limit"
+        return PointStatus.TIME_LIMIT, "time_limit"
+
+    if st in ("infeasible", "inforunbd"):
+        return PointStatus.INFEASIBLE, "infeasible"
+
+    if has_sol:
+        return PointStatus.FEASIBLE, st
+
+    return PointStatus.UNKNOWN, st
+
 
 def map_scipy_status(res) -> tuple[PointStatus, str]:
-    """Map scipy.optimize.milp result to PointStatus and termination reason.
-
-    See ALGORITHM_DESIGN.md §6.2.
-    """
+    """Legacy SciPy status mapper retained for unit-test backward compatibility."""
     st = res.status
     if st == 0:
         gap = getattr(res, "mip_gap", None)
         if gap is None:
             if getattr(res, "success", False):
                 return PointStatus.OPTIMAL, "optimal"
-            else:
-                return PointStatus.FEASIBLE, "success_false"
-        elif gap <= 1e-6:
+            return PointStatus.FEASIBLE, "success_false"
+        if gap <= 1e-6:
             return PointStatus.OPTIMAL, "optimal"
-        else:
-            return PointStatus.FEASIBLE, "mip_gap_incumbent"
-    elif st == 1:
+        return PointStatus.FEASIBLE, "mip_gap_incumbent"
+    if st == 1:
         if getattr(res, "x", None) is not None:
             return PointStatus.FEASIBLE, "time_limit"
-        else:
-            return PointStatus.TIME_LIMIT, "time_limit"
-    elif st == 2:
+        return PointStatus.TIME_LIMIT, "time_limit"
+    if st == 2:
         return PointStatus.INFEASIBLE, "infeasible"
-    elif st == 3:
+    if st == 3:
         return PointStatus.MODEL_INVALID, "model_invalid"
-    else:
-        return PointStatus.UNKNOWN, "unknown"
+    return PointStatus.UNKNOWN, "unknown"
 
 
-def eval_proxy_objectives(
-    instance: WAPInstance, X: np.ndarray
-) -> tuple[float, float, float]:
-    """Evaluate proxy objectives (f1, MAD, f3) on binary matrix X."""
-    f1 = float(np.sum(instance.cost[:, None] * instance.duration[None, :] * X))
+def eval_exact_3d(instance: WAPInstance, X: np.ndarray) -> tuple[float, float, float]:
+    """Evaluate exact (f1, f2, f3) on binary matrix X using canonical model objectives."""
+    f4 = evaluate(instance, X.astype(bool), lam=1.0)
+    return float(f4[0]), float(f4[1]), float(f4[2])
 
-    loads = X.astype(np.float64) @ instance.duration
-    mean_load = float(np.mean(loads))
-    mad = float(np.mean(np.abs(loads - mean_load)))
 
-    shortfall = 0.0
-    for j in range(instance.m):
-        for k in range(instance.K):
-            supply = float(np.sum(instance.skills[:, k] * X[:, j]))
-            shortfall += max(0.0, float(instance.demand[j, k]) - supply)
+def _build_scip_base_model(
+    instance: WAPInstance,
+    shortfall_mat: np.ndarray,
+    cfg: ExperimentConfig,
+    time_limit_s: float,
+) -> tuple[Model, dict[tuple[int, int], Any], dict[str, Any]]:
+    """Build single-threaded SCIP MIQCP/SOCP base model with hard constraints C1–C4."""
+    n, m = instance.n, instance.m
+    model = Model("benchzero_exact_miqcp_eps")
+    model.hideOutput()
+    model.setParam("parallel/maxnthreads", 1)
+    model.setParam("lp/threads", 1)
+    model.setParam("timing/clocktype", 2)  # Wall-clock limit
+    model.setParam("limits/time", float(max(0.05, time_limit_s)))
+    model.setParam("limits/gap", float(cfg.mip_rel_gap))
 
-    return f1, mad, shortfall
+    # Binary assignment variables x[i, j] with hard availability C2
+    x: dict[tuple[int, int], Any] = {}
+    for i in range(n):
+        for j in range(m):
+            ub_ij = 1.0 if instance.availability[i, j] else 0.0
+            x[i, j] = model.addVar(
+                lb=0.0, ub=ub_ij, vtype="B", name=f"x_{i}_{j}"
+            )
+
+    # Worker loads L_i in [0, c_i] (hard capacity C1)
+    L = [
+        model.addVar(
+            lb=0.0, ub=float(instance.capacity[i]), vtype="C", name=f"L_{i}"
+        )
+        for i in range(n)
+    ]
+    for i in range(n):
+        model.addCons(
+            L[i] == quicksum(float(instance.duration[j]) * x[i, j] for j in range(m)),
+            name=f"load_{i}",
+        )
+
+    # Hard staffing constraint C3: sum_i x_ij >= r_j
+    for j in range(m):
+        model.addCons(
+            quicksum(x[i, j] for i in range(n)) >= int(instance.staffing[j]),
+            name=f"staff_{j}",
+        )
+
+    # Mean workload and centered deviations d_i = L_i - L_bar
+    max_cap = float(np.max(instance.capacity)) if n > 0 else 0.0
+    L_bar = model.addVar(lb=0.0, ub=max_cap, vtype="C", name="L_bar")
+    model.addCons(float(n) * L_bar == quicksum(L[i] for i in range(n)), name="mean_load")
+
+    d = [
+        model.addVar(
+            lb=-max_cap, ub=float(instance.capacity[i]), vtype="C", name=f"d_{i}"
+        )
+        for i in range(n)
+    ]
+    for i in range(n):
+        model.addCons(d[i] == L[i] - L_bar, name=f"dev_{i}")
+
+    # Objectives f1, f2 (exact std dev SOC), f3 (Eq. 4 per-assignment shortfall)
+    max_f1 = float(np.sum(instance.cost[:, None] * instance.duration[None, :]))
+    f1_var = model.addVar(lb=0.0, ub=max_f1, vtype="C", name="f1")
+    model.addCons(
+        f1_var
+        == quicksum(
+            float(instance.cost[i] * instance.duration[j]) * x[i, j]
+            for i in range(n)
+            for j in range(m)
+        ),
+        name="def_f1",
+    )
+
+    f2_var = model.addVar(lb=0.0, ub=max_cap, vtype="C", name="f2")
+    model.addCons(
+        quicksum(d[i] * d[i] for i in range(n)) <= float(n) * f2_var * f2_var,
+        name="def_f2_soc",
+    )
+
+    max_f3 = float(np.sum(shortfall_mat))
+    f3_var = model.addVar(lb=0.0, ub=max_f3, vtype="C", name="f3")
+    model.addCons(
+        f3_var
+        == quicksum(
+            float(shortfall_mat[i, j]) * x[i, j]
+            for i in range(n)
+            for j in range(m)
+            if shortfall_mat[i, j] > 0.0
+        ),
+        name="def_f3",
+    )
+
+    return model, x, {"f1": f1_var, "f2": f2_var, "f3": f3_var}
+
+
+def _extract_x_matrix(model: Model, x: dict[tuple[int, int], Any], n: int, m: int) -> np.ndarray | None:
+    if model.getNSols() <= 0:
+        return None
+    sol = model.getBestSol()
+    X_sol = np.zeros((n, m), dtype=bool)
+    for i in range(n):
+        for j in range(m):
+            if model.getSolVal(sol, x[i, j]) > 0.5:
+                X_sol[i, j] = True
+    return X_sol
+
+
+def _read_scip_bounds(model: Model) -> tuple[float | None, float | None, float | None]:
+    has_sol = model.getNSols() > 0
+    obj_val = float(model.getObjVal()) if has_sol else None
+    try:
+        dual_val = float(model.getDualbound())
+        if not np.isfinite(dual_val):
+            dual_val = None
+    except Exception:
+        dual_val = None
+    try:
+        gap_val = float(model.getGap()) if has_sol else None
+        if gap_val is not None and not np.isfinite(gap_val):
+            gap_val = None
+    except Exception:
+        gap_val = None
+    return obj_val, dual_val, gap_val
 
 
 class MilpEpsSolver(SolverAdapter):
-    """MILP with augmented epsilon-constraint solver."""
+    """Exact MIQCP / SOCP solver with augmented epsilon-constraint grid."""
 
     key = "milp_eps"
-    display_name = "MILP + ε-constraint"
+    display_name = "MIQCP + ε-constraint"
     family = Family.EXACT
 
     def __init__(self, cfg: ExperimentConfig):
@@ -95,192 +236,44 @@ class MilpEpsSolver(SolverAdapter):
         self, instance: WAPInstance, budget_s: float, seed: int | None
     ) -> RawSolve:
         cfg = self.cfg
-        n, m, K = instance.n, instance.m, instance.K
+        n, m = instance.n, instance.m
+        shortfall_mat = pair_skill_shortfall_matrix(instance)
 
-        # Variable vector order: [x (n*m), d+ (n), d- (n), z (m*K), s2, s3]
-        num_vars = n * m + 2 * n + m * K + 2
-        integrality = np.zeros(num_vars)
-        integrality[: n * m] = 1  # x is binary
-
-        lb = np.zeros(num_vars)
-        ub = np.full(num_vars, np.inf)
-        for i in range(n):
-            for j in range(m):
-                idx = i * m + j
-                ub[idx] = 1.0 if instance.availability[i, j] else 0.0
-
-        # Constraints M1..M6: rows = n (M1) + m (M2) + n (M3) + m*K (M4) + 1 (M5) + 1 (M6)
-        total_rows = n + m + n + m * K + 2
-        row_ind: list[int] = []
-        col_ind: list[int] = []
-        data_vals: list[float] = []
-        c_lb = np.empty(total_rows, dtype=np.float64)
-        c_ub = np.empty(total_rows, dtype=np.float64)
-
-        row = 0
-        # M1: capacity: sum_j h_j x_ij <= c_i
-        for i in range(n):
-            for j in range(m):
-                row_ind.append(row)
-                col_ind.append(i * m + j)
-                data_vals.append(float(instance.duration[j]))
-            c_lb[row] = -np.inf
-            c_ub[row] = instance.capacity[i]
-            row += 1
-
-        # M2: staffing: sum_i x_ij >= r_j
-        for j in range(m):
-            for i in range(n):
-                row_ind.append(row)
-                col_ind.append(i * m + j)
-                data_vals.append(1.0)
-            c_lb[row] = instance.staffing[j]
-            c_ub[row] = np.inf
-            row += 1
-
-        # M3: MAD: sum_j h_j x_ij - (1/n) sum_{i', j} h_j x_{i'j} - d+_i + d-_i = 0
-        base_m3_block = np.tile(-instance.duration / n, n)
-        for i in range(n):
-            m3_row_coeffs = base_m3_block.copy()
-            m3_row_coeffs[i * m : (i + 1) * m] += instance.duration
-            row_ind.extend([row] * (n * m))
-            col_ind.extend(range(n * m))
-            data_vals.extend(m3_row_coeffs)
-
-            # d+_i (coeff -1.0)
-            row_ind.append(row)
-            col_ind.append(n * m + i)
-            data_vals.append(-1.0)
-
-            # d-_i (coeff +1.0)
-            row_ind.append(row)
-            col_ind.append(n * m + n + i)
-            data_vals.append(1.0)
-
-            c_lb[row] = 0.0
-            c_ub[row] = 0.0
-            row += 1
-
-        # M4: shortfall: z_jk + sum_i s_ik x_ij >= d_jk
-        for j in range(m):
-            for k in range(K):
-                for i in range(n):
-                    row_ind.append(row)
-                    col_ind.append(i * m + j)
-                    data_vals.append(float(instance.skills[i, k]))
-                row_ind.append(row)
-                col_ind.append(n * m + 2 * n + j * K + k)
-                data_vals.append(1.0)
-                c_lb[row] = instance.demand[j, k]
-                c_ub[row] = np.inf
-                row += 1
-
-        # M5: (1/n) sum_i (d+_i + d-_i) + s2 = eps2
-        m5_row = row
-        for i in range(n):
-            row_ind.append(m5_row)
-            col_ind.append(n * m + i)
-            data_vals.append(1.0 / n)
-
-            row_ind.append(m5_row)
-            col_ind.append(n * m + n + i)
-            data_vals.append(1.0 / n)
-
-        row_ind.append(m5_row)
-        col_ind.append(n * m + 2 * n + m * K)
-        data_vals.append(1.0)
-        c_lb[m5_row] = 0.0
-        c_ub[m5_row] = np.inf
-        row += 1
-
-        # M6: sum_{j, k} z_jk + s3 = eps3
-        m6_row = row
-        for j in range(m):
-            for k in range(K):
-                row_ind.append(m6_row)
-                col_ind.append(n * m + 2 * n + j * K + k)
-                data_vals.append(1.0)
-
-        row_ind.append(m6_row)
-        col_ind.append(n * m + 2 * n + m * K + 1)
-        data_vals.append(1.0)
-        c_lb[m6_row] = 0.0
-        c_ub[m6_row] = np.inf
-        row += 1
-
-        A_csr = coo_matrix(
-            (data_vals, (row_ind, col_ind)),
-            shape=(total_rows, num_vars),
-            dtype=np.float64,
-        ).tocsr()
-
-        # Step 1: Payoff table solves
         t_start = time.perf_counter()
-        payoff_total_budget = cfg.payoff_fraction * budget_s
+        payoff_total_budget = cfg.payoff_fraction * float(budget_s)
         payoff_time_each = max(0.1, payoff_total_budget / 3.0)
 
-        # Objective vectors for payoff solves
-        c_f1 = np.zeros(num_vars)
-        for i in range(n):
-            for j in range(m):
-                c_f1[i * m + j] = instance.cost[i] * instance.duration[j]
-
-        c_mad = np.zeros(num_vars)
-        c_mad[n * m : n * m + 2 * n] = 1.0 / n
-
-        c_f3 = np.zeros(num_vars)
-        c_f3[n * m + 2 * n : n * m + 2 * n + m * K] = 1.0
-
-        payoff_objs = [("f1", c_f1), ("mad", c_mad), ("f3", c_f3)]
+        payoff_objs = ["f1", "f2", "f3"]
         payoff_rows: list[tuple[float, float, float]] = []
-        points_records: list[dict] = []
-        point_idx = 0
-
-        # Unconstrained M5/M6 for payoff table
-        c_lb_payoff = c_lb.copy()
-        c_ub_payoff = c_ub.copy()
-        c_lb_payoff[m5_row] = 0.0
-        c_ub_payoff[m5_row] = np.inf
-        c_lb_payoff[m6_row] = 0.0
-        c_ub_payoff[m6_row] = np.inf
-
+        points_records: list[dict[str, Any]] = []
         X_collected: list[np.ndarray] = []
 
-        for name, c_vec in payoff_objs:
-            t0_sub = time.perf_counter()
-            res = milp(
-                c=c_vec,
-                constraints=LinearConstraint(A_csr, c_lb_payoff, c_ub_payoff),
-                integrality=integrality,
-                bounds=(lb, ub),
-                options={
-                    "time_limit": payoff_time_each,
-                    "mip_rel_gap": cfg.mip_rel_gap,
-                },
-            )
-            wall_sub = time.perf_counter() - t0_sub
-            st, term = map_scipy_status(res)
+        for obj_idx, name in enumerate(payoff_objs):
+            remaining_payoff = float(budget_s) - (time.perf_counter() - t_start)
+            tb = min(payoff_time_each, max(0.05, remaining_payoff))
+            model, x, obj_vars = _build_scip_base_model(instance, shortfall_mat, cfg, tb)
+            model.setObjective(obj_vars[name], "minimize")
 
-            record = {
-                "point_id": f"payoff_{name}",
-                "status": st.value,
-                "objective": float(res.fun) if getattr(res, "fun", None) is not None else None,
-                "dual_bound": (
-                    float(getattr(res, "mip_dual_bound"))
-                    if getattr(res, "mip_dual_bound", None) is not None
-                    else None
-                ),
-                "mip_gap": (
-                    float(getattr(res, "mip_gap"))
-                    if getattr(res, "mip_gap", None) is not None
-                    else None
-                ),
-                "wall_s": float(wall_sub),
-                "eps": None,
-                "order": None,
-                "termination": term,
-            }
-            points_records.append(record)
+            t0_sub = time.perf_counter()
+            model.optimize()
+            wall_sub = time.perf_counter() - t0_sub
+
+            st, term = map_scip_status(model, mip_rel_gap=cfg.mip_rel_gap)
+            obj_val, dual_val, gap_val = _read_scip_bounds(model)
+
+            points_records.append(
+                {
+                    "point_id": f"payoff_{name}",
+                    "status": st.value,
+                    "objective": obj_val,
+                    "dual_bound": dual_val,
+                    "mip_gap": gap_val,
+                    "wall_s": float(wall_sub),
+                    "eps": None,
+                    "order": None,
+                    "termination": term,
+                }
+            )
 
             if st == PointStatus.INFEASIBLE:
                 return RawSolve(
@@ -288,11 +281,12 @@ class MilpEpsSolver(SolverAdapter):
                     status=RunStatus.INFEASIBLE_INSTANCE,
                     evaluations=None,
                     termination_reason="payoff_infeasible",
-                    model="milp_mad_proxy",
+                    model=MODEL_NAME,
                     points=points_records,
                 )
 
-            if getattr(res, "x", None) is None:
+            X_sol = _extract_x_matrix(model, x, n, m)
+            if X_sol is None:
                 status = (
                     RunStatus.TIME_LIMIT
                     if st == PointStatus.TIME_LIMIT
@@ -303,36 +297,33 @@ class MilpEpsSolver(SolverAdapter):
                     status=status,
                     evaluations=None,
                     termination_reason=f"payoff_failed:{name}",
-                    model="milp_mad_proxy",
+                    model=MODEL_NAME,
                     points=points_records,
                 )
 
-            X_sol = (res.x[: n * m] > 0.5).reshape(n, m)
             X_collected.append(X_sol)
-            proxy_vals = eval_proxy_objectives(instance, X_sol)
-            payoff_rows.append(proxy_vals)
+            payoff_rows.append(eval_exact_3d(instance, X_sol))
 
-        # Step 2: Ideal, nadir, ranges
-        payoff_mat = np.array(payoff_rows)  # shape (3, 3)
+        # Step 2: Ideal, nadir, ranges from exact payoff matrix
+        payoff_mat = np.array(payoff_rows, dtype=np.float64)
         ideal = np.array([payoff_mat[0, 0], payoff_mat[1, 1], payoff_mat[2, 2]])
         nadir = np.max(payoff_mat, axis=0)
         ranges = nadir - ideal
 
-        # Division guards per MM §8.3
         r1 = float(ranges[0]) if ranges[0] >= 1e-9 else 1.0
         r2 = float(ranges[1]) if ranges[1] >= 1e-9 else 1.0
         r3 = float(ranges[2]) if ranges[2] >= 1e-9 else 1.0
 
         g = cfg.eps_grid_size
-        if ranges[1] < 1e-9:
-            grid_2 = [ideal[1]]
+        if ranges[1] < 1e-9 or g <= 1:
+            grid_2 = [float(ideal[1])]
         else:
             grid_2 = [
                 float(ideal[1] + (t / (g - 1)) * ranges[1]) for t in range(g)
             ]
 
-        if ranges[2] < 1e-9:
-            grid_3 = [ideal[2]]
+        if ranges[2] < 1e-9 or g <= 1:
+            grid_3 = [float(ideal[2])]
         else:
             grid_3 = [
                 float(ideal[2] + (t / (g - 1)) * ranges[2]) for t in range(g)
@@ -340,24 +331,14 @@ class MilpEpsSolver(SolverAdapter):
 
         grid_points = [(e2, e3) for e2 in grid_2 for e3 in grid_3]
 
-        # Step 3: Augmented objective
-        c_aug = np.zeros(num_vars)
-        for i in range(n):
-            for j in range(m):
-                c_aug[i * m + j] = (instance.cost[i] * instance.duration[j]) / r1
-        c_aug[n * m + 2 * n + m * K] = -cfg.eps_delta / r2  # s2
-        c_aug[n * m + 2 * n + m * K + 1] = -cfg.eps_delta / r3  # s3
-
-        # Step 4: Grid sweep with roll-forward budget
-        elapsed = time.perf_counter() - t_start
-        remaining = budget_s - elapsed
+        # Step 3: Grid sweep with shared roll-forward wall-clock budget
+        eps_tol = 1e-7
+        point_idx = 0
         stopped_by_time = False
 
-        c_lb_grid = c_lb.copy()
-        c_ub_grid = c_ub.copy()
-
         for idx, (e2, e3) in enumerate(grid_points):
-            if remaining <= 0:
+            remaining = float(budget_s) - (time.perf_counter() - t_start)
+            if remaining <= 0.0:
                 stopped_by_time = True
                 points_records.append(
                     {
@@ -375,43 +356,35 @@ class MilpEpsSolver(SolverAdapter):
                 point_idx += 1
                 continue
 
-            tb = max(1.0, remaining / (len(grid_points) - idx))
+            subproblems_left = len(grid_points) - idx
+            tb = min(remaining, max(0.25, remaining / subproblems_left))
 
-            c_lb_grid[m5_row] = e2
-            c_ub_grid[m5_row] = e2
-            c_lb_grid[m6_row] = e3
-            c_ub_grid[m6_row] = e3
+            model, x, obj_vars = _build_scip_base_model(instance, shortfall_mat, cfg, tb)
+            s2 = model.addVar(lb=0.0, vtype="C", name="s2")
+            s3 = model.addVar(lb=0.0, vtype="C", name="s3")
+
+            model.addCons(obj_vars["f2"] + s2 == float(e2) + eps_tol, name="eps_f2")
+            model.addCons(obj_vars["f3"] + s3 == float(e3) + eps_tol, name="eps_f3")
+
+            model.setObjective(
+                (obj_vars["f1"] / r1) - float(cfg.eps_delta) * (s2 / r2 + s3 / r3),
+                "minimize",
+            )
 
             t0_solve = time.perf_counter()
-            res = milp(
-                c=c_aug,
-                constraints=LinearConstraint(A_csr, c_lb_grid, c_ub_grid),
-                integrality=integrality,
-                bounds=(lb, ub),
-                options={
-                    "time_limit": tb,
-                    "mip_rel_gap": cfg.mip_rel_gap,
-                },
-            )
+            model.optimize()
             wall_sub = time.perf_counter() - t0_solve
-            remaining -= wall_sub
 
-            st, term = map_scipy_status(res)
+            st, term = map_scip_status(model, mip_rel_gap=cfg.mip_rel_gap)
+            obj_val, dual_val, gap_val = _read_scip_bounds(model)
+
             points_records.append(
                 {
                     "point_id": f"pt_{point_idx}",
                     "status": st.value,
-                    "objective": float(res.fun) if getattr(res, "fun", None) is not None else None,
-                    "dual_bound": (
-                        float(getattr(res, "mip_dual_bound"))
-                        if getattr(res, "mip_dual_bound", None) is not None
-                        else None
-                    ),
-                    "mip_gap": (
-                        float(getattr(res, "mip_gap"))
-                        if getattr(res, "mip_gap", None) is not None
-                        else None
-                    ),
+                    "objective": obj_val,
+                    "dual_bound": dual_val,
+                    "mip_gap": gap_val,
                     "wall_s": float(wall_sub),
                     "eps": [float(e2), float(e3)],
                     "order": None,
@@ -420,17 +393,23 @@ class MilpEpsSolver(SolverAdapter):
             )
             point_idx += 1
 
-            if getattr(res, "x", None) is not None:
-                X_sol = (res.x[: n * m] > 0.5).reshape(n, m)
+            X_sol = _extract_x_matrix(model, x, n, m)
+            if X_sol is not None:
                 X_collected.append(X_sol)
 
-        # Deduplicate X matrices
+        # Deduplicate X matrices preserving discovery order and keep Pareto non-dominated set
         unique_Xs: list[np.ndarray] = []
         for x_cand in X_collected:
             if not any(np.array_equal(x_cand, existing) for existing in unique_Xs):
                 unique_Xs.append(x_cand)
 
-        # RunStatus derivation per ALGORITHM_DESIGN §6.3
+        if len(unique_Xs) > 1:
+            F_cand = evaluate_batch(
+                instance, np.array(unique_Xs, dtype=bool), lam=cfg.lambda_penalty
+            )
+            nd_mask = non_dominated_mask(F_cand, unique=True)
+            unique_Xs = [x_u for x_u, keep in zip(unique_Xs, nd_mask) if keep]
+
         if stopped_by_time:
             termination_reason = "time_cap"
             status = RunStatus.TIME_LIMIT
@@ -445,8 +424,10 @@ class MilpEpsSolver(SolverAdapter):
             "payoff": payoff_rows,
             "ranges": [r1, r2, r3],
             "grid_size": len(grid_points),
-            "solver_threads_note": f"HiGHS automatic multi-threading (os.cpu_count = {os.cpu_count()})",
-            "scipy_version": scipy.__version__,
+            "solver_threads": 1,
+            "solver_threads_note": "SCIP single-threaded (parallel/maxnthreads=1, lp/threads=1)",
+            "pyscipopt_version": pyscipopt.__version__,
+            "cpu_count": os.cpu_count(),
         }
 
         return RawSolve(
@@ -454,7 +435,7 @@ class MilpEpsSolver(SolverAdapter):
             status=status,
             evaluations=None,
             termination_reason=termination_reason,
-            model="milp_mad_proxy",
+            model=MODEL_NAME,
             points=points_records,
             metadata=metadata,
         )

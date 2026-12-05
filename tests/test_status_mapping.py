@@ -10,7 +10,24 @@ import types
 import pytest
 
 from benchzero.solvers.base import PointStatus, RunStatus, derive_run_status
-from benchzero.solvers.exact.milp_eps import map_scipy_status
+from benchzero.solvers.exact.milp_eps import map_scip_status, map_scipy_status
+
+
+def test_sv60_scip_status_mapping():
+    """SV-60b: PySCIPOpt status mapping rules."""
+    class _FakeScip:
+        def __init__(self, st, nsols=1, gap=0.0):
+            self._st, self._nsols, self._gap = st, nsols, gap
+        def getStatus(self): return self._st
+        def getNSols(self): return self._nsols
+        def getGap(self): return self._gap
+
+    assert map_scip_status(_FakeScip("optimal", 1, 1e-9), 1e-6) == (PointStatus.OPTIMAL, "optimal")
+    assert map_scip_status(_FakeScip("optimal", 1, 1e-2), 1e-6) == (PointStatus.FEASIBLE, "mip_gap_incumbent")
+    assert map_scip_status(_FakeScip("timelimit", 1), 1e-6) == (PointStatus.FEASIBLE, "time_limit")
+    assert map_scip_status(_FakeScip("timelimit", 0), 1e-6) == (PointStatus.TIME_LIMIT, "time_limit")
+    assert map_scip_status(_FakeScip("infeasible", 0), 1e-6) == (PointStatus.INFEASIBLE, "infeasible")
+    assert map_scip_status(_FakeScip("unknown", 0), 1e-6) == (PointStatus.UNKNOWN, "unknown")
 
 
 def test_sv60_scipy_milp_status_mapping():

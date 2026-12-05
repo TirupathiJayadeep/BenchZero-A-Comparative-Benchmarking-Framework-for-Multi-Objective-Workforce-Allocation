@@ -56,6 +56,12 @@ class QuantizedInstance:
     availability: np.ndarray
     max_abs_rounding_error: dict[str, float]
 
+    @property
+    def m_prime(self) -> np.ndarray:
+        """Per-assignment integer skill shortfall matrix M'_ij = sum_k max(0, d'_jk - s'_ik)."""
+        diff = np.maximum(0, self.d_prime[None, :, :] - self.s_prime[:, None, :])
+        return np.sum(diff, axis=2, dtype=np.int64)
+
 
 def quantize_instance(instance: WAPInstance) -> QuantizedInstance:
     """Quantize a WAPInstance to integer values using safe rounding rules.
@@ -148,10 +154,8 @@ def compute_quantized_objectives(
     sum_loads = int(np.sum(loads))
     v_prime = int(n * sum_sq - sum_loads**2)
 
-    # F3': sum_{j,k} max(0, d'_jk - sum_i s'_ik X_ij)
-    supply = X.T @ q.s_prime  # (m, K)
-    shortfall = np.maximum(0, q.d_prime - supply)
-    f3_prime = int(np.sum(shortfall))
+    # F3': per-assignment skill mismatch (Eq. 4): sum_{i,j} x_{ij} sum_k max(0, d'_jk - s'_ik)
+    f3_prime = int(np.sum(q.m_prime * X))
 
     return f1_prime, v_prime, f3_prime
 

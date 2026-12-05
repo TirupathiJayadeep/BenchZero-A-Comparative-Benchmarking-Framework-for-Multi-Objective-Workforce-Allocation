@@ -120,17 +120,6 @@ def build_cp_base_model(
         req_j = int(q.r[j])
         model.add(sum(x[i, j] for i in range(n)) >= req_j)
 
-    # Task skill shortfalls z_jk >= d'_jk - sum_i s'_ik x_ij
-    z: dict[tuple[int, int], Any] = {}
-    for j in range(m):
-        for k in range(K):
-            d_jk = int(q.d_prime[j, k])
-            z_jk = model.new_int_var(0, d_jk, f"z_{j}_{k}")
-            z[j, k] = z_jk
-            model.add(
-                z_jk >= d_jk - sum(int(q.s_prime[i, k]) * x[i, j] for i in range(n))
-            )
-
     # True variance formulation: V' = n * sum(L_i^2) - (sum L_i)^2
     # Individual squares sq_i = L_i^2
     sq: list[Any] = []
@@ -162,10 +151,18 @@ def build_cp_base_model(
         )
     )
 
-    # Total shortfall F3' = sum_{j,k} z_jk
-    max_F3 = int(np.sum(q.d_prime))
+    # Per-assignment skill mismatch F3' (Eq. 4): sum_{i,j} M'_ij x_ij
+    m_prime = q.m_prime
+    max_F3 = int(np.sum(m_prime))
     F3 = model.new_int_var(0, max_F3, "F3")
-    model.add(F3 == sum(z[j, k] for j in range(m) for k in range(K)))
+    model.add(
+        F3
+        == sum(
+            int(m_prime[i, j]) * x[i, j]
+            for i in range(n)
+            for j in range(m)
+        )
+    )
 
     obj_vars = {"F1": F1, "V": V, "F3": F3}
     return model, x, obj_vars

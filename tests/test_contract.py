@@ -232,7 +232,9 @@ def test_sv01_to_sv07_all_eight_solvers(solver_key: str, t0_instance: WAPInstanc
 
     # Use small evaluation budget for fast testing on metaheuristics
     if fam == Family.METAHEURISTIC:
-        test_cfg = dataclasses.replace(default_cfg, meta_population=10, meta_max_evaluations=30)
+        test_cfg = dataclasses.replace(
+            default_cfg, meta_population=10, moead_population=10, meta_max_evaluations=30
+        )
         seed = 42
     else:
         test_cfg = default_cfg
@@ -284,7 +286,7 @@ def test_sv01_to_sv07_all_eight_solvers(solver_key: str, t0_instance: WAPInstanc
 
     # SV-07: Exact solver fields
     if fam == Family.EXACT:
-        assert res.model in ("milp_mad_proxy", "cp_true_std_quantized")
+        assert res.model in ("exact_miqcp_eps", "cp_true_std_quantized")
         assert res.points is not None
         valid_point_statuses = set(PointStatus)
         for pt in res.points:

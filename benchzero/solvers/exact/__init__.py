@@ -1,7 +1,7 @@
 """Exact solvers for BenchZero.
 
 Implements:
-- MilpEpsSolver (milp_eps): HiGHS MILP with augmented epsilon-constraint on MAD proxy model.
+- MilpEpsSolver (milp_eps): Single-threaded PySCIPOpt MIQCP/SOCP with augmented epsilon-constraint.
 - CpLexSolver (cp_lex): OR-Tools CP-SAT with lexicographic ordering on quantized true-std model.
 """
 
@@ -12,7 +12,8 @@ from benchzero.solvers.exact.cp_lex import (
 )
 from benchzero.solvers.exact.milp_eps import (
     MilpEpsSolver,
-    eval_proxy_objectives,
+    eval_exact_3d,
+    map_scip_status,
     map_scipy_status,
 )
 from benchzero.solvers.exact.quantize import (
@@ -24,8 +25,9 @@ from benchzero.solvers.exact.quantize import (
 
 __all__ = [
     "MilpEpsSolver",
+    "map_scip_status",
     "map_scipy_status",
-    "eval_proxy_objectives",
+    "eval_exact_3d",
     "CpLexSolver",
     "map_cp_status",
     "build_cp_base_model",
