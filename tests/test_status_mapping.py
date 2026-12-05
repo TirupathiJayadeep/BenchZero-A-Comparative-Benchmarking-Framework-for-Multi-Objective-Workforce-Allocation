@@ -23,6 +23,7 @@ def test_sv60_scip_status_mapping():
         def getGap(self): return self._gap
 
     assert map_scip_status(_FakeScip("optimal", 1, 1e-9), 1e-6) == (PointStatus.OPTIMAL, "optimal")
+    assert map_scip_status(_FakeScip("gaplimit", 1, 2e-7), 1e-6) == (PointStatus.OPTIMAL, "optimal")
     assert map_scip_status(_FakeScip("optimal", 1, 1e-2), 1e-6) == (PointStatus.FEASIBLE, "mip_gap_incumbent")
     assert map_scip_status(_FakeScip("timelimit", 1), 1e-6) == (PointStatus.FEASIBLE, "time_limit")
     assert map_scip_status(_FakeScip("timelimit", 0), 1e-6) == (PointStatus.TIME_LIMIT, "time_limit")

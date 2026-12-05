@@ -46,14 +46,14 @@ def map_scip_status(
     st = str(model.getStatus()).lower()
     has_sol = model.getNSols() > 0
 
-    if st == "optimal":
+    if st in ("optimal", "gaplimit"):
         try:
             gap = float(model.getGap())
         except Exception:
             gap = 0.0
         if gap <= mip_rel_gap + 1e-12:
             return PointStatus.OPTIMAL, "optimal"
-        return PointStatus.FEASIBLE, "mip_gap_incumbent"
+        return PointStatus.FEASIBLE, "mip_gap_incumbent" if st == "optimal" else st
 
     if st in ("timelimit", "bestsollimit"):
         if has_sol:
@@ -261,6 +261,9 @@ class MilpEpsSolver(SolverAdapter):
             st, term = map_scip_status(model, mip_rel_gap=cfg.mip_rel_gap)
             obj_val, dual_val, gap_val = _read_scip_bounds(model)
 
+            if st == PointStatus.TIME_LIMIT or term == "time_limit":
+                stopped_by_time = True
+
             points_records.append(
                 {
                     "point_id": f"payoff_{name}",
@@ -377,6 +380,9 @@ class MilpEpsSolver(SolverAdapter):
 
             st, term = map_scip_status(model, mip_rel_gap=cfg.mip_rel_gap)
             obj_val, dual_val, gap_val = _read_scip_bounds(model)
+
+            if st == PointStatus.TIME_LIMIT or term == "time_limit":
+                stopped_by_time = True
 
             points_records.append(
                 {
