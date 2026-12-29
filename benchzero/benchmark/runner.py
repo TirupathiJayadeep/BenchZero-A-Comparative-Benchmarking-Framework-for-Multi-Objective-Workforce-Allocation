@@ -8,6 +8,8 @@ Implements requirements:
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+import ctypes
 from datetime import datetime, timezone
 import json
 import logging
@@ -47,6 +49,30 @@ def _set_single_threaded_env() -> None:
     os.environ["MKL_NUM_THREADS"] = "1"
     os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
     os.environ["NUMEXPR_NUM_THREADS"] = "1"
+
+
+@contextmanager
+def _windows_keep_awake():
+    """Prevent Windows system standby while active benchmark execution runs."""
+    es_continuous = 0x80000000
+    es_system_required = 0x00000001
+    activated = False
+    if os.name == "nt":
+        try:
+            ctypes.windll.kernel32.SetThreadExecutionState(
+                es_continuous | es_system_required
+            )
+            activated = True
+        except (OSError, AttributeError):
+            activated = False
+    try:
+        yield activated
+    finally:
+        if activated and os.name == "nt":
+            try:
+                ctypes.windll.kernel32.SetThreadExecutionState(es_continuous)
+            except (OSError, AttributeError):
+                activated = False
 
 
 def execute_single_job(
@@ -287,10 +313,13 @@ def run_benchmark(
 
     # Execute jobs sequentially or via multiprocessing pool
     # D14: Process-level parallelism only
-    for job in jobs_to_run:
-        inst = inst_map[job.instance_id]
-        res = execute_single_job(job, inst, cfg, run_dir, logger=logger)
-        results.append(res)
+    with _windows_keep_awake() as keep_awake_active:
+        if keep_awake_active:
+            logger.info("Windows system standby prevention active (ES_SYSTEM_REQUIRED)")
+        for job in jobs_to_run:
+            inst = inst_map[job.instance_id]
+            res = execute_single_job(job, inst, cfg, run_dir, logger=logger)
+            results.append(res)
 
     t_end = time.perf_counter()
     total_wall_s = t_end - t_start

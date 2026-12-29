@@ -507,6 +507,86 @@ class TestSTIntegration:
         for key in required_keys:
             assert key in summary, f"Missing key: {key}"
 
+    def test_not_run_excluded_as_complete_case_not_imputed(self):
+        """NOT_RUN exact cells on large instances become NaN and are excluded from 8-solver Friedman (0 imputed)."""
+        from benchzero.stats.analysis import run_statistical_analysis
+        from benchzero.metrics.compute import RunSummary
+        from benchzero.config import ExperimentConfig
+        from benchzero.instance.instance import WAPInstance
+
+        rng = np.random.default_rng(123)
+        instances = []
+        summaries = []
+        for idx, iid in enumerate(["S1", "S2", "M1", "M2", "L1", "L2"]):
+            n, m, K = 10 + idx * 10, 3 + idx, 5
+            regime = "small" if iid.startswith("S") else ("medium" if iid.startswith("M") else "large")
+            inst = WAPInstance(
+                id=iid, n=n, m=m, K=K, seed=42 + idx,
+                cost=rng.uniform(10, 50, n),
+                capacity=rng.uniform(15, 30, n),
+                skills=rng.uniform(0, 1, (n, K)),
+                availability=np.ones((n, m), dtype=bool),
+                demand=rng.uniform(0, 1, (m, K)),
+                duration=rng.uniform(2, 6, m),
+                staffing=np.ones(m, dtype=int),
+            )
+            instances.append(inst)
+            for s_idx, s in enumerate(["milp_eps", "cp_lex", "greedy_cost", "list_balance", "nsga2", "nsga3", "moead", "saga"]):
+                if iid.startswith("L") and s in ("milp_eps", "cp_lex"):
+                    summaries.append(RunSummary(
+                        instance_id=iid, solver=s, family="exact", seed=None, status="NOT_RUN",
+                        F4=np.empty((0, 4)), n_solutions=0, n_feasible=0,
+                        runtime_wall_s=float("nan"), runtime_cpu_s=float("nan"),
+                        evaluations=None, not_run=True, regime=regime, n=n, m=m,
+                    ))
+                else:
+                    base = 0.05 * (s_idx + 1)
+                    F4 = np.array([[base + rng.uniform(0, 0.01), base, base, 0.0]])
+                    summaries.append(RunSummary(
+                        instance_id=iid, solver=s, family="heuristic", seed=None if s in ("milp_eps", "cp_lex", "greedy_cost", "list_balance") else 1,
+                        status="COMPLETED", F4=F4, n_solutions=1, n_feasible=1,
+                        runtime_wall_s=1.0, runtime_cpu_s=1.0, evaluations=10,
+                        regime=regime, n=n, m=m,
+                    ))
+
+        cfg = ExperimentConfig(
+            schema_version=2, n_obj=4, lambda_penalty=1.0, feas_tol=1e-9,
+            meta_population=10, meta_max_evaluations=50,
+            meta_budget_seconds=600, exact_budget_seconds=3600,
+            exact_on_large=False, stochastic_seeds=[1],
+            sbx_pc=0.9, sbx_eta=15, pm_eta=20,
+            das_dennis_partitions=6, ref_dirs_method="energy",
+            ref_dirs_seed=1, moead_population=100, moead_neighbours=15,
+            moead_prob_neighbor_mating=0.9, moead_nr=2,
+            saga_T0=0.1, saga_alpha=0.95,
+            eps_grid_size=7, eps_delta=1e-3, payoff_fraction=0.1,
+            mip_rel_gap=1e-6, cp_workers=1, cp_random_seed=42,
+            quant_time_scale=100, quant_cost_scale=100,
+            quant_skill_scale=100, hv_ref_offset=1.1,
+            friedman_alpha=0.05, physical_cores=None,
+            parallel_workers=1, job_order_seed=42,
+        )
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            run_dir = Path(tmpdir)
+            summary = run_statistical_analysis(
+                run_dir=run_dir, cfg=cfg, instances=instances,
+                summaries=summaries, is_smoke=True,
+            )
+            supp_igd = json.loads((run_dir / "stats" / "supplementary_igd_plus.json").read_text())
+
+        assert summary["analysis_design"] == "complete_case_all_solvers"
+        assert summary["N"] == 4  # L1, L2 excluded cleanly
+        assert summary["k"] == 8
+        assert summary["n_imputed_cells"] == 0
+        assert summary["n_not_run_cells"] == 4
+        assert summary["excluded_instances_missing"] == ["L1", "L2"]
+        assert summary["friedman_scipy_agreement"] is True
+        assert summary["s2_full_scale_summary"]["N"] == 6
+        assert summary["s2_full_scale_summary"]["k"] == 6
+        assert supp_igd["friedman"]["metric"] == "igd_plus"
+        assert supp_igd["friedman"]["scipy_agreement"] is True
+
 
 class TestTieSum:
     """Unit tests for tie-sum computation."""

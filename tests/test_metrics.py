@@ -373,11 +373,14 @@ def test_pm18_empty_set_and_status_rules(default_cfg: ExperimentConfig):
     assert np.isfinite(r2["igd_plus"])
     assert r2["hv_rel"] < r0["hv_rel"]
 
-    # not_run record
+    # not_run record must be treated as missing (NaN), not measured 0.0
     r3 = df.iloc[3]
     assert r3["not_run"] is True or r3["not_run"] == 1
     assert np.isnan(r3["runtime_wall_s"])
-    assert r3["hv_rel"] == 0.0
+    assert np.isnan(r3["runtime_cpu_s"])
+    assert np.isnan(r3["hv_rel"])
+    assert np.isnan(r3["hv_abs_norm"])
+    assert np.isnan(r3["feasibility_rate"])
 
     # error record
     r4 = df.iloc[4]
@@ -390,6 +393,8 @@ def test_pm18_empty_set_and_status_rules(default_cfg: ExperimentConfig):
     assert len(agg) == 5
     milp_agg = agg[agg["solver"] == "milp_eps"].iloc[0]
     assert np.isnan(milp_agg["runtime_wall_s"])  # excluded from runtime aggregate
+    assert np.isnan(milp_agg["hv_rel"])
+    assert np.isnan(milp_agg["feasibility_rate"])
 
 
 # ---------------------------------------------------------------------------

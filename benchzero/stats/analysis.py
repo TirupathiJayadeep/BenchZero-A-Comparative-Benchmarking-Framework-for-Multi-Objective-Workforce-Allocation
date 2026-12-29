@@ -96,22 +96,75 @@ def _run_supplementary_test(
     solver_order: list[str],
     alpha: float,
 ) -> dict:
-    """Run Friedman + Nemenyi for a supplementary indicator.
+    """Run Friedman + Nemenyi for a supplementary indicator on a complete paired block.
 
-    Lower-is-better metrics: NaN placed last, rank by ascending value.
+    Missing (NaN) observations (e.g. NOT_RUN exact cells on large instances or
+    zero-solution runs where distance indicators are undefined) are never imputed
+    or ranked last; instead, the largest complete paired block is tested.
     """
-    H = _pivot_metric(agg_df, metric, instance_order, solver_order)
-    # For lower-is-better, higher_is_better=False
-    ranks = compute_ranks(H, higher_is_better=False)
-    fr = friedman_test(ranks, H, alpha=alpha)
+    H_full = _pivot_metric(agg_df, metric, instance_order, solver_order)
+
+    # First restrict to instances where NOT_RUN is absent (or minimal row missingness):
+    # drop rows where any solver is marked not_run in agg_df
+    not_run_pairs = set(
+        zip(
+            agg_df.loc[agg_df["not_run"].astype(bool), "instance_id"],
+            agg_df.loc[agg_df["not_run"].astype(bool), "solver"],
+        )
+    )
+    not_run_insts = {iid for (iid, s) in not_run_pairs if s in solver_order}
+    kept_inst_idx = [i for i, iid in enumerate(instance_order) if iid not in not_run_insts]
+    if not kept_inst_idx:
+        kept_inst_idx = list(range(len(instance_order)))
+
+    H_inst = H_full[kept_inst_idx]
+    kept_insts = [instance_order[i] for i in kept_inst_idx]
+
+    # Candidate A: keep all solvers, drop any remaining rows with NaN
+    row_ok = ~np.isnan(H_inst).any(axis=1)
+    n_cells_a = int(np.sum(row_ok)) * len(solver_order)
+
+    # Candidate B: drop solvers with NaN in H_inst, keep all kept_insts
+    col_ok = ~np.isnan(H_inst).any(axis=0)
+    n_cells_b = len(kept_insts) * int(np.sum(col_ok))
+
+    if n_cells_b >= n_cells_a and int(np.sum(col_ok)) >= 2 and len(kept_insts) >= 2:
+        eval_solvers = [s for j, s in enumerate(solver_order) if col_ok[j]]
+        eval_insts = kept_insts
+        H_clean = H_inst[:, col_ok]
+    elif int(np.sum(row_ok)) >= 2 and len(solver_order) >= 2:
+        eval_solvers = list(solver_order)
+        eval_insts = [iid for i, iid in enumerate(kept_insts) if row_ok[i]]
+        H_clean = H_inst[row_ok]
+    else:
+        return {
+            "metric": metric,
+            "N": 0,
+            "k": 0,
+            "evaluated_instances": [],
+            "evaluated_solvers": [],
+            "excluded_instances": list(instance_order),
+            "excluded_solvers": list(solver_order),
+            "friedman": {"metric": metric, "significant": False, "note": "insufficient complete observations"},
+            "nemenyi": {"post_hoc_interpretable": False},
+        }
+
+    ranks = compute_ranks(H_clean, higher_is_better=False, allow_nan=False)
+    fr = friedman_test(ranks, H_clean, alpha=alpha, metric=metric)
     nem = nemenyi_test(
-        ranks, solver_order, alpha=alpha,
+        ranks,
+        eval_solvers,
+        alpha=alpha,
         friedman_significant=fr["significant"],
     )
     return {
         "metric": metric,
         "N": fr["N"],
         "k": fr["k"],
+        "evaluated_instances": eval_insts,
+        "evaluated_solvers": eval_solvers,
+        "excluded_instances": [iid for iid in instance_order if iid not in eval_insts],
+        "excluded_solvers": [s for s in solver_order if s not in eval_solvers],
         "friedman": fr,
         "nemenyi": nem,
     }
@@ -179,7 +232,7 @@ def _compute_runtime_variability(
     metrics_df: pd.DataFrame,
     solver_order: list[str],
 ) -> pd.DataFrame:
-    """Per regime x solver: mean (over instances) of across-seed std of runtime_wall_s.
+    """Per regime x solver: mean (over instances) of across-seed std of CPU and wall runtimes.
 
     Only stochastic solvers (family != 'exact' and family != 'heuristic')
     have meaningful std across seeds.
@@ -194,20 +247,28 @@ def _compute_runtime_variability(
             if solver_df.empty:
                 continue
 
-            # Group by instance_id, compute std of runtime_wall_s across seeds
-            per_inst_std = []
-            for inst_id, grp in solver_df.groupby("instance_id"):
-                valid = grp[~grp["not_run"]]["runtime_wall_s"].dropna()
-                if len(valid) > 1:
-                    per_inst_std.append(float(np.std(valid, ddof=1)))
-                elif len(valid) == 1:
-                    per_inst_std.append(0.0)
+            per_inst_wall_std = []
+            per_inst_cpu_std = []
+            for _inst_id, grp in solver_df.groupby("instance_id"):
+                valid_w = grp[~grp["not_run"]]["runtime_wall_s"].dropna()
+                if len(valid_w) > 1:
+                    per_inst_wall_std.append(float(np.std(valid_w, ddof=1)))
+                elif len(valid_w) == 1:
+                    per_inst_wall_std.append(0.0)
 
-            mean_std = float(np.mean(per_inst_std)) if per_inst_std else float("nan")
+                valid_c = grp[~grp["not_run"]]["runtime_cpu_s"].dropna()
+                if len(valid_c) > 1:
+                    per_inst_cpu_std.append(float(np.std(valid_c, ddof=1)))
+                elif len(valid_c) == 1:
+                    per_inst_cpu_std.append(0.0)
+
+            mean_wall_std = float(np.mean(per_inst_wall_std)) if per_inst_wall_std else float("nan")
+            mean_cpu_std = float(np.mean(per_inst_cpu_std)) if per_inst_cpu_std else float("nan")
             rows.append({
                 "regime": regime,
                 "solver": solver,
-                "mean_runtime_std_s": round(mean_std, 4),
+                "mean_runtime_cpu_std_s": round(mean_cpu_std, 4),
+                "mean_runtime_std_s": round(mean_wall_std, 4),
                 "is_stochastic": solver in stochastic_solvers,
             })
 
@@ -225,8 +286,8 @@ def _compute_descriptive_by_regime(
 ) -> pd.DataFrame:
     """Per regime x solver descriptive statistics (sensitivity S3).
 
-    Mean, median, std, min, max of hv_rel (seed means) and runtime_wall_s;
-    feasibility rate; for exact solvers the count of points per status.
+    Computes summaries strictly over executed runs (NOT_RUN omitted as NaN).
+    Includes both CPU and wall-clock runtimes plus execution counts.
     """
     rows: list[dict] = []
     exact_solvers = {"milp_eps", "cp_lex"}
@@ -242,24 +303,32 @@ def _compute_descriptive_by_regime(
             if s_agg.empty:
                 continue
 
-            hv_vals = s_agg["hv_rel"].to_numpy(dtype=np.float64)
-            rt_valid = s_raw[~s_raw["not_run"]]["runtime_wall_s"].dropna().to_numpy(dtype=np.float64)
-            feas_vals = s_agg["feasibility_rate"].to_numpy(dtype=np.float64)
+            hv_vals = s_agg["hv_rel"].dropna().to_numpy(dtype=np.float64)
+            rt_wall = s_raw[~s_raw["not_run"]]["runtime_wall_s"].dropna().to_numpy(dtype=np.float64)
+            rt_cpu = s_raw[~s_raw["not_run"]]["runtime_cpu_s"].dropna().to_numpy(dtype=np.float64)
+            feas_vals = s_agg["feasibility_rate"].dropna().to_numpy(dtype=np.float64)
+            n_not_run_inst = int(s_agg["not_run"].astype(bool).sum())
+            n_exec_inst = int(len(s_agg) - n_not_run_inst)
 
             row = {
                 "regime": regime,
                 "solver": solver,
-                "hv_rel_mean": round(float(np.mean(hv_vals)), 6),
-                "hv_rel_median": round(float(np.median(hv_vals)), 6),
-                "hv_rel_std": round(float(np.std(hv_vals, ddof=0)), 6),
-                "hv_rel_min": round(float(np.min(hv_vals)), 6),
-                "hv_rel_max": round(float(np.max(hv_vals)), 6),
-                "runtime_wall_mean": round(float(np.mean(rt_valid)), 4) if len(rt_valid) > 0 else float("nan"),
-                "runtime_wall_median": round(float(np.median(rt_valid)), 4) if len(rt_valid) > 0 else float("nan"),
-                "runtime_wall_std": round(float(np.std(rt_valid, ddof=0)), 4) if len(rt_valid) > 0 else float("nan"),
-                "runtime_wall_min": round(float(np.min(rt_valid)), 4) if len(rt_valid) > 0 else float("nan"),
-                "runtime_wall_max": round(float(np.max(rt_valid)), 4) if len(rt_valid) > 0 else float("nan"),
-                "feasibility_rate_mean": round(float(np.mean(feas_vals)), 6),
+                "n_instances_executed": n_exec_inst,
+                "n_instances_not_run": n_not_run_inst,
+                "hv_rel_mean": round(float(np.mean(hv_vals)), 6) if len(hv_vals) > 0 else float("nan"),
+                "hv_rel_median": round(float(np.median(hv_vals)), 6) if len(hv_vals) > 0 else float("nan"),
+                "hv_rel_std": round(float(np.std(hv_vals, ddof=0)), 6) if len(hv_vals) > 0 else float("nan"),
+                "hv_rel_min": round(float(np.min(hv_vals)), 6) if len(hv_vals) > 0 else float("nan"),
+                "hv_rel_max": round(float(np.max(hv_vals)), 6) if len(hv_vals) > 0 else float("nan"),
+                "runtime_cpu_mean": round(float(np.mean(rt_cpu)), 4) if len(rt_cpu) > 0 else float("nan"),
+                "runtime_cpu_median": round(float(np.median(rt_cpu)), 4) if len(rt_cpu) > 0 else float("nan"),
+                "runtime_cpu_std": round(float(np.std(rt_cpu, ddof=0)), 4) if len(rt_cpu) > 0 else float("nan"),
+                "runtime_wall_mean": round(float(np.mean(rt_wall)), 4) if len(rt_wall) > 0 else float("nan"),
+                "runtime_wall_median": round(float(np.median(rt_wall)), 4) if len(rt_wall) > 0 else float("nan"),
+                "runtime_wall_std": round(float(np.std(rt_wall, ddof=0)), 4) if len(rt_wall) > 0 else float("nan"),
+                "runtime_wall_min": round(float(np.min(rt_wall)), 4) if len(rt_wall) > 0 else float("nan"),
+                "runtime_wall_max": round(float(np.max(rt_wall)), 4) if len(rt_wall) > 0 else float("nan"),
+                "feasibility_rate_mean": round(float(np.mean(feas_vals)), 6) if len(feas_vals) > 0 else float("nan"),
                 "n_instances": len(hv_vals),
             }
 
@@ -282,19 +351,21 @@ def _run_sensitivity_s1(
     solver_order: list[str],
     alpha: float,
 ) -> dict:
-    """S1: Only 10 instances (S1-S5, M1-M5) on which all 8 solvers executed."""
-    # Keep only small + medium instances
+    """S1: Only instances (S1-S5, M1-M5) where all active solvers executed without missing values."""
     s1_instances = sorted(
         agg_df[agg_df["regime"].isin(["small", "medium"])]["instance_id"].unique()
     )
     H = _pivot_metric(agg_df, "hv_rel", s1_instances, solver_order)
+    valid_mask = ~np.isnan(H).any(axis=1)
+    s1_instances = [iid for i, iid in enumerate(s1_instances) if valid_mask[i]]
+    H = H[valid_mask]
     N, k = H.shape
 
-    if N == 0:
-        return {"label": "S1_complete_case", "N": 0, "k": k, "note": "no instances"}
+    if N < 2 or k < 2:
+        return {"label": "S1_complete_case", "N": N, "k": k, "note": "insufficient complete instances"}
 
-    ranks = compute_ranks(H, higher_is_better=True)
-    fr = friedman_test(ranks, H, alpha=alpha)
+    ranks = compute_ranks(H, higher_is_better=True, allow_nan=False)
+    fr = friedman_test(ranks, H, alpha=alpha, metric="hv_rel")
     nem = nemenyi_test(
         ranks, solver_order, alpha=alpha,
         friedman_significant=fr["significant"],
@@ -320,22 +391,29 @@ def _run_sensitivity_s2(
     cfg: "ExperimentConfig",
     instance_order: list[str],
     alpha: float,
+    solver_order: list[str] | None = None,
 ) -> dict:
-    """S2: 6 non-exact solvers on all 15 instances, recomputed reference fronts."""
-    non_exact = [s for s in SOLVER_KEYS if s not in ("milp_eps", "cp_lex")]
+    """S2: Non-exact solvers across all instances with recomputed reference fronts."""
+    base_solvers = solver_order if solver_order is not None else list(SOLVER_KEYS)
+    non_exact = [s for s in base_solvers if s not in ("milp_eps", "cp_lex")]
+    if len(non_exact) < 2:
+        return {"label": "S2_without_exact", "N": 0, "k": len(non_exact), "note": "fewer than 2 non-exact solvers"}
 
     # Recompute metrics with solver_subset
     metrics_df = compute_metrics_table(summaries, cfg, solver_subset=non_exact)
     agg_df = aggregate_by_instance_solver(metrics_df)
 
     H = _pivot_metric(agg_df, "hv_rel", instance_order, non_exact)
+    valid_mask = ~np.isnan(H).any(axis=1)
+    kept_inst = [iid for i, iid in enumerate(instance_order) if valid_mask[i]]
+    H = H[valid_mask]
     N, k = H.shape
 
-    if N == 0:
-        return {"label": "S2_without_exact", "N": 0, "k": k, "note": "no instances"}
+    if N < 2 or k < 2:
+        return {"label": "S2_without_exact", "N": N, "k": k, "note": "insufficient complete instances"}
 
-    ranks = compute_ranks(H, higher_is_better=True)
-    fr = friedman_test(ranks, H, alpha=alpha)
+    ranks = compute_ranks(H, higher_is_better=True, allow_nan=False)
+    fr = friedman_test(ranks, H, alpha=alpha, metric="hv_rel")
     nem = nemenyi_test(
         ranks, non_exact, alpha=alpha,
         friedman_significant=fr["significant"],
@@ -345,6 +423,7 @@ def _run_sensitivity_s2(
         "label": "S2_without_exact",
         "N": N,
         "k": k,
+        "instances": kept_inst,
         "solver_subset": non_exact,
         "friedman": fr,
         "nemenyi": nem,
@@ -392,7 +471,6 @@ def run_statistical_analysis(
 
     alpha = cfg.friedman_alpha
     instance_order = [inst.id for inst in instances]
-    solver_order = list(SOLVER_KEYS)
 
     # Load data if not provided
     if summaries is None:
@@ -402,6 +480,11 @@ def run_statistical_analysis(
     if agg_df is None:
         agg_df = aggregate_by_instance_solver(metrics_df)
 
+    present_solvers = set(agg_df["solver"].unique())
+    solver_order = [s for s in SOLVER_KEYS if s in present_solvers]
+    if not solver_order:
+        solver_order = list(SOLVER_KEYS)
+
     run_inst_ids = set(agg_df["instance_id"].unique())
     instance_order = [inst.id for inst in instances if inst.id in run_inst_ids]
     if not instance_order:
@@ -410,18 +493,41 @@ def run_statistical_analysis(
     stats_dir = run_dir / "stats"
     stats_dir.mkdir(parents=True, exist_ok=True)
 
-    # --- Main analysis: HV ranking ---
-    H = _pivot_metric(agg_df, "hv_rel", instance_order, solver_order)
+    # --- Main analysis: HV ranking strictly on complete paired blocks ---
+    H_raw = _pivot_metric(agg_df, "hv_rel", instance_order, solver_order)
+    n_not_run_cells = int(agg_df["not_run"].astype(bool).sum()) if "not_run" in agg_df.columns else 0
+    n_missing_cells = int(np.sum(np.isnan(H_raw)))
+
+    complete_row_mask = ~np.isnan(H_raw).any(axis=1)
+    complete_instances = [iid for i, iid in enumerate(instance_order) if complete_row_mask[i]]
+    excluded_instances = [iid for i, iid in enumerate(instance_order) if not complete_row_mask[i]]
+
+    if n_missing_cells > 0:
+        H = H_raw[complete_row_mask]
+        eval_instances = complete_instances
+        analysis_design = "complete_case_all_solvers"
+        missing_note = (
+            f"{n_not_run_cells} NOT_RUN cells ({len(excluded_instances)} instances: {excluded_instances}) "
+            f"were excluded as NaN rather than treated as 0.0 or ranked last. "
+            f"Main 8-solver Friedman/Nemenyi uses complete paired cases (N={len(eval_instances)}, k={len(solver_order)}); "
+            f"full N={len(instance_order)} inference across scalable solvers is provided in S2."
+        )
+    else:
+        H = H_raw
+        eval_instances = instance_order
+        analysis_design = "full_complete"
+        missing_note = "Complete paired matrix across all instances and executed solvers (0 missing observations)."
+
     N, k = H.shape
     _validate_H(H, N, k)
 
-    ranks = compute_ranks(H, higher_is_better=True)
+    ranks = compute_ranks(H, higher_is_better=True, allow_nan=False)
     mean_ranks = np.mean(ranks, axis=0)
 
     # Write rank_matrix.csv
     rank_df = pd.DataFrame(
         ranks,
-        index=instance_order,
+        index=eval_instances,
         columns=solver_order,
     )
     rank_df.index.name = "instance_id"
@@ -437,7 +543,7 @@ def run_statistical_analysis(
     mr_df.to_csv(stats_dir / "mean_ranks.csv", index=False)
 
     # Friedman test
-    fr = friedman_test(ranks, H, alpha=alpha)
+    fr = friedman_test(ranks, H, alpha=alpha, metric="hv_rel")
     with open(stats_dir / "friedman.json", "w", encoding="utf-8") as f:
         json.dump(fr, f, indent=2, default=str)
 
@@ -455,20 +561,20 @@ def run_statistical_analysis(
     pw_df.to_csv(stats_dir / "nemenyi_pairwise.csv", index=False)
 
     # --- Sensitivity analyses ---
-    # S1: complete-case
+    # S1: complete-case small+medium
     s1 = _run_sensitivity_s1(agg_df, solver_order, alpha)
     with open(stats_dir / "sensitivity_S1.json", "w", encoding="utf-8") as f:
         json.dump(s1, f, indent=2, default=str)
 
-    # S2: without exact solvers
-    s2 = _run_sensitivity_s2(summaries, cfg, instance_order, alpha)
+    # S2: without exact solvers (full N=15 complete block for k=6 scalable solvers)
+    s2 = _run_sensitivity_s2(summaries, cfg, instance_order, alpha, solver_order=solver_order)
     with open(stats_dir / "sensitivity_S2.json", "w", encoding="utf-8") as f:
         json.dump(s2, f, indent=2, default=str)
     # Save the subset metrics CSV
     if "metrics_subset_path" in s2:
         metrics_subset = compute_metrics_table(
             summaries, cfg,
-            solver_subset=[s for s in SOLVER_KEYS if s not in ("milp_eps", "cp_lex")],
+            solver_subset=s2["solver_subset"],
         )
         metrics_subset.to_csv(stats_dir / "metrics_subset_no_exact.csv", index=False)
 
@@ -485,7 +591,7 @@ def run_statistical_analysis(
     rv_df = _compute_runtime_variability(metrics_df, solver_order)
     rv_df.to_csv(stats_dir / "runtime_variability.csv", index=False)
 
-    # --- Supplementary tests (IGD+, eps+) ---
+    # --- Supplementary tests (IGD+, eps+) on complete blocks ---
     supp_igd = _run_supplementary_test(agg_df, "igd_plus", instance_order, solver_order, alpha)
     with open(stats_dir / "supplementary_igd_plus.json", "w", encoding="utf-8") as f:
         json.dump(supp_igd, f, indent=2, default=str)
@@ -495,17 +601,24 @@ def run_statistical_analysis(
         json.dump(supp_eps, f, indent=2, default=str)
 
     # --- stats_summary.json ---
-    n_imputed = int(np.sum(np.isnan(H)))
+    n_imputed = 0
     summary = {
         "smoke_run": is_smoke,
+        "analysis_design": analysis_design,
         "N": N,
         "k": k,
         "alpha": alpha,
         "n_imputed_cells": n_imputed,
+        "n_not_run_cells": n_not_run_cells,
+        "n_missing_cells": n_missing_cells,
+        "complete_case_instances": eval_instances,
+        "excluded_instances_missing": excluded_instances,
+        "missing_data_note": missing_note,
         "mean_ranks": {solver_order[j]: round(float(mean_ranks[j]), 6) for j in range(k)},
         "friedman_chi2": fr["chi2"],
         "friedman_p": fr["p"],
         "friedman_significant": fr["significant"],
+        "friedman_scipy_agreement": fr.get("scipy_agreement", True),
         "iman_davenport_F": fr["iman_davenport_F"],
         "iman_davenport_p": fr["iman_davenport_p"],
         "nemenyi_CD": nem["CD"],
@@ -520,6 +633,15 @@ def run_statistical_analysis(
             nem.get("mean_ranks", {}),
             s2.get("nemenyi", {}).get("mean_ranks", {}),
         ),
+        "s2_full_scale_summary": {
+            "N": s2.get("N", 0),
+            "k": s2.get("k", 0),
+            "chi2": s2.get("friedman", {}).get("chi2"),
+            "p": s2.get("friedman", {}).get("p"),
+            "significant": s2.get("friedman", {}).get("significant"),
+            "CD": s2.get("nemenyi", {}).get("CD"),
+            "mean_ranks": s2.get("nemenyi", {}).get("mean_ranks", {}),
+        },
         "supplementary_igd_plus_significant": supp_igd.get("friedman", {}).get("significant", False),
         "supplementary_eps_plus_significant": supp_eps.get("friedman", {}).get("significant", False),
     }

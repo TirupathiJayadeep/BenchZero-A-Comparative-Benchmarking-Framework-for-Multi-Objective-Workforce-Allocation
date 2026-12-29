@@ -28,8 +28,10 @@ from benchzero.solvers.meta.common import (
     RunningNormalizer,
     decode_population,
     decode_single,
+    get_meta_init_settings,
     make_operators,
     make_ref_dirs,
+    sample_initial_vectors,
 )
 
 
@@ -65,7 +67,7 @@ class SAGASolver(SolverAdapter):
         dummy_problem = DummyBoxProblem(n_var)
 
         # Initial population of size P
-        pop_x = rng.uniform(0.0, 1.0, size=(P, n_var))
+        pop_x = sample_initial_vectors(cfg, instance, P, rng)
         pop_X_dec = decode_population(pop_x, instance)
         pop_F4 = evaluate_batch(instance, pop_X_dec, lam=cfg.lambda_penalty)
         evaluations = P
@@ -190,9 +192,12 @@ class SAGASolver(SolverAdapter):
 
         final_feas_frac = float(np.mean(pop_G <= 0.0))
 
+        init_mode, sparse_scale = get_meta_init_settings(cfg)
         metadata = {
             "population": P,
             "E": E,
+            "meta_init_mode": init_mode,
+            "sparse_scale": sparse_scale if init_mode == "sparse" else None,
             "final_population_feasible_fraction": final_feas_frac,
             "archive_size": archive.size,
             "has_feasible": archive.has_feasible,

@@ -25,7 +25,7 @@ SOLVER_KEYS: tuple[str, ...] = (
 )
 
 DISPLAY_NAMES: dict[str, str] = {
-    "milp_eps": "MILP + ε-constraint",
+    "milp_eps": "MIQCP + ε-constraint",
     "cp_lex": "CP model",
     "greedy_cost": "Greedy-Cost",
     "list_balance": "List-Balance",

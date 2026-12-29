@@ -16,6 +16,7 @@ from __future__ import annotations
 import numpy as np
 from pymoo.core.callback import Callback
 from pymoo.core.problem import Problem
+from pymoo.core.sampling import Sampling
 from pymoo.operators.crossover.sbx import SBX
 from pymoo.operators.mutation.pm import PolynomialMutation
 from pymoo.operators.sampling.rnd import FloatRandomSampling
@@ -108,26 +109,99 @@ class WAPProblem(Problem):
 # ---------------------------------------------------------------------------
 
 
-def make_operators(cfg: ExperimentConfig, n_var: int):
-    """Create SBX crossover and PolynomialMutation with correct prob_var.
+def get_meta_init_settings(cfg: ExperimentConfig) -> tuple[str, float]:
+    """Return (meta_init_mode, sparse_scale) from cfg.profiles['ablation'] or defaults."""
+    ablation = cfg.profiles.get("ablation", {}) if isinstance(cfg.profiles, dict) else {}
+    mode = str(ablation.get("meta_init_mode", "uniform"))
+    scale = float(ablation.get("sparse_scale", 1.0))
+    return mode, scale
+
+
+def compute_sparse_init_prob(instance: WAPInstance, scale: float = 1.0) -> float:
+    """Derive per-instance activation probability p0 from staffing demand & availability.
+
+    p0 = min(0.5, scale * sum(r_j) / max(1, sum(A_ij))).
+    With scale=1.0, expected active eligible entries equals total required staffing sum(r_j).
+    """
+    avail_pairs = max(1, int(np.sum(instance.availability)))
+    total_staffing = float(np.sum(instance.staffing))
+    return float(min(0.5, max(0.0, scale * (total_staffing / avail_pairs))))
+
+
+def sample_initial_vectors(
+    cfg: ExperimentConfig,
+    instance: WAPInstance,
+    pop_size: int,
+    rng: np.random.Generator | np.random.RandomState,
+) -> np.ndarray:
+    """Sample initial continuous genotype matrix (pop_size, n * m) in [0, 1].
+
+    Default 'uniform' reproduces FloatRandomSampling exactly via rng.uniform/random.
+    Ablation 'sparse' sets available (i,j) active with probability p0 into [0.5, 1.0]
+    and all inactive/unavailable coordinates strictly below threshold into [0.0, 0.5 - 1e-9].
+    """
+    n, m = instance.n, instance.m
+    n_var = n * m
+    mode, scale = get_meta_init_settings(cfg)
+    if mode != "sparse":
+        if hasattr(rng, "uniform"):
+            return rng.uniform(0.0, 1.0, size=(pop_size, n_var))
+        return rng.random((pop_size, n_var))
+
+    p0 = compute_sparse_init_prob(instance, scale=scale)
+    u_sel = rng.random((pop_size, n, m))
+    u_val = rng.random((pop_size, n, m))
+    active = (u_sel < p0) & instance.availability[np.newaxis, :, :]
+    inactive_hi = 0.5 - 1e-9
+    x_mat = np.where(active, 0.5 + 0.5 * u_val, inactive_hi * u_val)
+    return x_mat.reshape(pop_size, n_var)
+
+
+class SparseRandomSampling(Sampling):
+    """Pure sparse random sampling for pymoo without heuristic seeding or repair."""
+
+    def __init__(self, cfg: ExperimentConfig, instance: WAPInstance):
+        super().__init__()
+        self.cfg = cfg
+        self.instance = instance
+
+    def _do(self, problem, n_samples: int, *args, random_state=None, **kwargs) -> np.ndarray:
+        rng = random_state if random_state is not None else np.random.default_rng()
+        return sample_initial_vectors(self.cfg, self.instance, n_samples, rng)
+
+
+def make_operators(
+    cfg: ExperimentConfig,
+    n_var: int,
+    instance: WAPInstance | None = None,
+):
+    """Create SBX crossover, PolynomialMutation, and configured initial Sampling.
 
     Per ALGORITHM_DESIGN §1.5:
     - SBX(prob=sbx_pc, eta=sbx_eta): per-variable exchange prob 0.5 (pymoo default).
     - PolynomialMutation(prob=1.0, prob_var=1/L, eta=pm_eta).
+    - Sampling: FloatRandomSampling() by default; SparseRandomSampling when
+      cfg.profiles['ablation']['meta_init_mode'] == 'sparse' and instance is provided.
 
     Parameters
     ----------
     cfg : ExperimentConfig
     n_var : int
         Number of decision variables (n * m).
+    instance : WAPInstance | None
+        Optional instance for sparse initialization probability derivation.
 
     Returns
     -------
-    tuple[SBX, PolynomialMutation, FloatRandomSampling]
+    tuple[SBX, PolynomialMutation, Sampling]
     """
     crossover = SBX(prob=cfg.sbx_pc, eta=cfg.sbx_eta)
     mutation = PolynomialMutation(prob=1.0, prob_var=1.0 / n_var, eta=cfg.pm_eta)
-    sampling = FloatRandomSampling()
+    mode, _ = get_meta_init_settings(cfg)
+    if mode == "sparse" and instance is not None:
+        sampling = SparseRandomSampling(cfg, instance)
+    else:
+        sampling = FloatRandomSampling()
     return crossover, mutation, sampling
 
 

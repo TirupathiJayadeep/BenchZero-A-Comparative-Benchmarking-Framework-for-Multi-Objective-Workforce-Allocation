@@ -25,6 +25,7 @@ from benchzero.solvers.base import Family, RawSolve, RunStatus, SolverAdapter
 from benchzero.solvers.meta.common import (
     ArchiveCallback,
     WAPProblem,
+    get_meta_init_settings,
     make_operators,
     make_ref_dirs,
 )
@@ -53,7 +54,7 @@ class NSGA3Solver(SolverAdapter):
         random.seed(seed)
 
         problem = WAPProblem(instance, cfg)
-        crossover, mutation, sampling = make_operators(cfg, n_var)
+        crossover, mutation, sampling = make_operators(cfg, n_var, instance=instance)
         callback = ArchiveCallback(instance, cfg)
 
         ref_dirs = make_ref_dirs(cfg)
@@ -100,9 +101,12 @@ class NSGA3Solver(SolverAdapter):
 
         Xs = callback.get_archive_Xs()
 
+        init_mode, sparse_scale = get_meta_init_settings(cfg)
         metadata = {
             "population": pop_size,
             "E": E,
+            "meta_init_mode": init_mode,
+            "sparse_scale": sparse_scale if init_mode == "sparse" else None,
             "final_population_feasible_fraction": callback.final_pop_feasible_fraction,
             "archive_size": callback.archive.size,
             "has_feasible": callback.archive.has_feasible,

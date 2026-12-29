@@ -30,6 +30,7 @@ def friedman_test(
     ranks: np.ndarray,
     H: np.ndarray,
     alpha: float = 0.05,
+    metric: str = "hv_rel",
 ) -> dict:
     """Perform the Friedman test with tie correction and Iman-Davenport F.
 
@@ -67,6 +68,10 @@ def friedman_test(
         raise StatsError(f"H shape {H.shape} does not match ranks shape {ranks.shape}")
     if N < 2 or k < 2:
         raise StatsError(f"Requires N >= 2 and k >= 2, got N={N}, k={k}")
+    if np.isnan(H).any() or np.isnan(ranks).any():
+        raise StatsError(
+            "Friedman test requires complete paired blocks without NaN values"
+        )
 
     # Mean ranks R_j
     mean_ranks = np.mean(ranks, axis=0)
@@ -84,7 +89,7 @@ def friedman_test(
     if abs(C) < 1e-15:
         # All values tied in every row
         return {
-            "metric": "hv_rel",
+            "metric": metric,
             "N": N,
             "k": k,
             "chi2_raw": chi2_raw,
@@ -133,7 +138,7 @@ def friedman_test(
         return pv
 
     return {
-        "metric": "hv_rel",
+        "metric": metric,
         "N": N,
         "k": k,
         "chi2_raw": chi2_raw,

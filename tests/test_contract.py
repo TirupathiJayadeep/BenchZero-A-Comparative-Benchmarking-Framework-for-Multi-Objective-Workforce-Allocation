@@ -80,6 +80,54 @@ def test_ac_p4_2_solver_keys_order():
     assert len(DISPLAY_NAMES) == 8
     for k in expected:
         assert k in DISPLAY_NAMES
+    assert DISPLAY_NAMES["milp_eps"] == "MIQCP + ε-constraint"
+
+
+def test_sparse_initialization_ablation_contract(t0_instance, default_cfg):
+    """Pure sparse random init preserves A4 threshold, availability, and default config hash."""
+    import dataclasses
+    from benchzero.config import load_config
+    from benchzero.solvers.meta.common import (
+        compute_sparse_init_prob,
+        decode_population,
+        sample_initial_vectors,
+    )
+    from benchzero.solvers.registry import make_solver
+
+    # Official experiment.json config hash must remain unchanged
+    official_cfg = load_config("configs/experiment.json")
+    assert (
+        official_cfg.config_hash()
+        == "f31b7a674bd5468bb350704bf1d623b6aa308627e80fc2bc911c3d5a82cc5bb7"
+    )
+
+    ablation_cfg = load_config("configs/ablation_sparse_init.json")
+    p0 = compute_sparse_init_prob(t0_instance, scale=1.0)
+    expected_p0 = min(0.5, float(np.sum(t0_instance.staffing)) / int(np.sum(t0_instance.availability)))
+    assert np.isclose(p0, expected_p0)
+
+    rng1 = np.random.default_rng(7)
+    rng2 = np.random.default_rng(7)
+    x1 = sample_initial_vectors(ablation_cfg, t0_instance, 50, rng1)
+    x2 = sample_initial_vectors(ablation_cfg, t0_instance, 50, rng2)
+    np.testing.assert_array_equal(x1, x2)
+    assert np.all((x1 >= 0.0) & (x1 <= 1.0))
+
+    # Active decode >= 0.5, inactive < 0.5, and unavailable pairs never >= 0.5
+    decoded = decode_population(x1, t0_instance)
+    x1_mat = x1.reshape(50, t0_instance.n, t0_instance.m)
+    assert np.all((x1_mat >= 0.5) == decoded)
+    assert not np.any(x1_mat[:, ~t0_instance.availability] >= 0.5)
+
+    # All 4 metaheuristics run deterministically with sparse ablation config
+    fast_ablation = dataclasses.replace(
+        ablation_cfg, meta_population=10, moead_population=10, meta_max_evaluations=30
+    )
+    for key in ("nsga2", "nsga3", "moead", "saga"):
+        s = make_solver(key, fast_ablation)
+        res = s.run(t0_instance, budget_s=10.0, seed=42)
+        assert res.metadata.get("meta_init_mode") == "sparse"
+        assert res.metadata.get("sparse_scale") == 1.0
 
 
 def test_sv01_to_sv04_adapter_run_contract(t0_instance, default_cfg):

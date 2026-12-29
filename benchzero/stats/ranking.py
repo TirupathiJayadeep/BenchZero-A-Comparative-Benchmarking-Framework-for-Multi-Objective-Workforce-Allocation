@@ -14,6 +14,7 @@ from benchzero.errors import StatsError
 def compute_ranks(
     H: np.ndarray,
     higher_is_better: bool = True,
+    allow_nan: bool = True,
 ) -> np.ndarray:
     """Compute per-instance solver fractional ranks with strict invariant validation.
 
@@ -24,7 +25,10 @@ def compute_ranks(
     higher_is_better : bool, default True
         If True (e.g. HV), higher values receive rank 1.
         If False (e.g. IGD+, eps+), lower values receive rank 1.
-        NaN values are ranked worst (last).
+        When ``allow_nan`` is True, NaN values are ranked worst (last).
+    allow_nan : bool, default True
+        If False, raises StatsError when any NaN is present (required for
+        complete paired-block Friedman inference without missing-data imputation).
 
     Returns
     -------
@@ -41,6 +45,11 @@ def compute_ranks(
     N, k = H.shape
     if N < 2 or k < 2:
         raise StatsError(f"Requires N >= 2 and k >= 2, got N={N}, k={k}")
+    if not allow_nan and np.isnan(H).any():
+        raise StatsError(
+            "Missing (NaN) values are not permitted when allow_nan=False; "
+            "use complete paired blocks rather than imputing worst ranks."
+        )
 
     ranks = np.empty((N, k), dtype=np.float64)
 

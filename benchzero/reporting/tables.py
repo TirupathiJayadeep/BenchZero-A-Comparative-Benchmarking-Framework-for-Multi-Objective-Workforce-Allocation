@@ -27,6 +27,8 @@ def _escape_latex(s: str) -> str:
         .replace("}", "\\}")
         .replace("~", "\\textasciitilde{}")
         .replace("^", "\\textasciicircum{}")
+        .replace("ε", "$\\epsilon$")
+        .replace("—", "---")
     )
 
 
@@ -55,7 +57,7 @@ TABLE2_DATA = [
         "key": "greedy_cost",
         "solver": "Greedy-Cost",
         "family": "heuristic",
-        "mechanism": "Cost-minimizing greedy assignment with least-loaded tie breaking",
+        "mechanism": "Demand-descending assignment choosing cheapest available eligible workers (index tie-break)",
         "model": "none",
         "guarantee": "no optimality guarantee",
     },
@@ -207,21 +209,29 @@ def generate_table3_metrics(
                     "eps_plus_mean": np.nan,
                     "spread_mean": np.nan,
                     "feasibility_rate_mean": np.nan,
+                    "runtime_cpu_mean": np.nan,
                     "runtime_wall_mean": np.nan,
                     "not_run": True,
                 })
             else:
+                exec_df = s_df[~s_df["not_run"]] if "not_run" in s_df.columns else s_df
+                cpu_mean = (
+                    float(exec_df["runtime_cpu_s"].mean())
+                    if "runtime_cpu_s" in exec_df.columns and not exec_df.empty
+                    else np.nan
+                )
                 rows.append({
                     "regime": regime,
                     "solver_key": s_key,
                     "solver": display_names[s_key],
-                    "hv_rel_mean": float(s_df["hv_rel"].mean()),
-                    "hv_rel_std": float(s_df["hv_rel_std"].mean()),
-                    "igd_plus_mean": float(s_df["igd_plus"].mean()),
-                    "eps_plus_mean": float(s_df["eps_plus"].mean()),
-                    "spread_mean": float(s_df["spread"].mean()),
-                    "feasibility_rate_mean": float(s_df["feasibility_rate"].mean()),
-                    "runtime_wall_mean": float(s_df["runtime_wall_s"].mean()),
+                    "hv_rel_mean": float(exec_df["hv_rel"].mean()),
+                    "hv_rel_std": float(exec_df["hv_rel_std"].mean()),
+                    "igd_plus_mean": float(exec_df["igd_plus"].mean()),
+                    "eps_plus_mean": float(exec_df["eps_plus"].mean()),
+                    "spread_mean": float(exec_df["spread"].mean()),
+                    "feasibility_rate_mean": float(exec_df["feasibility_rate"].mean()),
+                    "runtime_cpu_mean": cpu_mean,
+                    "runtime_wall_mean": float(exec_df["runtime_wall_s"].mean()),
                     "not_run": False,
                 })
 
@@ -243,8 +253,8 @@ def generate_table3_metrics(
     if is_smoke:
         md_lines.append("> **SMOKE RUN — NOT FOR PUBLICATION**\n")
     md_lines.append("# Table 3: Performance Indicators and Runtime by Regime\n")
-    md_lines.append("| Regime | Solver | Rel. HV (mean ± std) | IGD⁺ | ε⁺ | Spread Δ | Feasibility | Runtime (s) |")
-    md_lines.append("|---|---|---|---|---|---|---|---|")
+    md_lines.append("| Regime | Solver | Rel. HV (mean ± std) | IGD⁺ | ε⁺ | Spread Δ | Feasibility | CPU (s) | Wall (s) |")
+    md_lines.append("|---|---|---|---|---|---|---|---|---|")
     for _, r in df3.iterrows():
         if r["not_run"]:
             hv_str = "—"
@@ -252,18 +262,23 @@ def generate_table3_metrics(
             eps_str = "—"
             sp_str = "—"
             feas_str = "—"
+            cpu_str = "—"
             rt_str = "—"
         else:
-            hv_str = f"{r['hv_rel_mean']:.3f} ± {r['hv_rel_std']:.3f}"
+            hv_str = f"{r['hv_rel_mean']:.3f} ± {r['hv_rel_std']:.3f}" if not np.isnan(r["hv_rel_mean"]) else "—"
             igd_str = _fmt(r["igd_plus_mean"], 3)
             eps_str = _fmt(r["eps_plus_mean"], 3)
             sp_str = _fmt(r["spread_mean"], 3)
-            feas_str = f"{r['feasibility_rate_mean'] * 100:.1f}%"
+            feas_str = f"{r['feasibility_rate_mean'] * 100:.1f}%" if not np.isnan(r["feasibility_rate_mean"]) else "—"
+            cpu_str = _fmt(r["runtime_cpu_mean"], 2)
             rt_str = _fmt(r["runtime_wall_mean"], 2)
         md_lines.append(
-            f"| {r['regime'].capitalize()} | {r['solver']} | {hv_str} | {igd_str} | {eps_str} | {sp_str} | {feas_str} | {rt_str} |"
+            f"| {r['regime'].capitalize()} | {r['solver']} | {hv_str} | {igd_str} | {eps_str} | {sp_str} | {feas_str} | {cpu_str} | {rt_str} |"
         )
-    md_lines.append("\n*Note: '—' denotes solvers not executed in the respective regime (Decision D12).*")
+    md_lines.append(
+        "\n*Note: '—' denotes either unexecuted NOT_RUN configurations (exact solvers on Large per Decision D12) "
+        "or undefined distance indicators when an executed solver yields 0 feasible solutions (e.g., CP model on Medium).*"
+    )
     md_path = tables_dir / "table3_metrics.md"
     md_path.write_text("\n".join(md_lines), encoding="utf-8")
     out_files["md"] = md_path
@@ -274,11 +289,11 @@ def generate_table3_metrics(
         tex_lines = [
             "\\begin{table*}[t]",
             "\\centering",
-            "\\caption{Quality indicators and wall-clock runtimes across scale regimes (seed means).}",
+            "\\caption{Quality indicators and active CPU / wall-clock runtimes across scale regimes (seed means).}",
             "\\label{tab:regime_metrics}",
-            "\\begin{tabular}{llcccccc}",
+            "\\begin{tabular}{llccccccc}",
             "\\toprule",
-            "Regime & Solver & Rel. HV & $\\text{IGD}^+$ & $\\epsilon^+$ & Spread $\\Delta$ & Feas. (\\%) & Runtime (s) \\\\",
+            "Regime & Solver & Rel. HV & $\\text{IGD}^+$ & $\\epsilon^+$ & Spread $\\Delta$ & Feas. (\\%) & CPU (s) & Wall (s) \\\\",
             "\\midrule",
         ]
         curr_regime = ""
@@ -293,16 +308,17 @@ def generate_table3_metrics(
 
             s_name = _escape_latex(r["solver"])
             if r["not_run"]:
-                tex_lines.append(f"{reg_col} & {s_name} & --- & --- & --- & --- & --- & --- \\\\")
+                tex_lines.append(f"{reg_col} & {s_name} & --- & --- & --- & --- & --- & --- & --- \\\\")
             else:
-                hv_str = f"${r['hv_rel_mean']:.3f} \\pm {r['hv_rel_std']:.3f}$"
-                igd_str = _fmt(r["igd_plus_mean"], 3)
-                eps_str = _fmt(r["eps_plus_mean"], 3)
-                sp_str = _fmt(r["spread_mean"], 3)
-                feas_str = f"{r['feasibility_rate_mean'] * 100:.1f}"
-                rt_str = _fmt(r["runtime_wall_mean"], 2)
+                hv_str = f"${r['hv_rel_mean']:.3f} \\pm {r['hv_rel_std']:.3f}$" if not np.isnan(r["hv_rel_mean"]) else "---"
+                igd_str = _fmt(r["igd_plus_mean"], 3).replace("—", "---")
+                eps_str = _fmt(r["eps_plus_mean"], 3).replace("—", "---")
+                sp_str = _fmt(r["spread_mean"], 3).replace("—", "---")
+                feas_str = f"{r['feasibility_rate_mean'] * 100:.1f}" if not np.isnan(r["feasibility_rate_mean"]) else "---"
+                cpu_str = _fmt(r["runtime_cpu_mean"], 2).replace("—", "---")
+                rt_str = _fmt(r["runtime_wall_mean"], 2).replace("—", "---")
                 tex_lines.append(
-                    f"{reg_col} & {s_name} & {hv_str} & {igd_str} & {eps_str} & {sp_str} & {feas_str} & {rt_str} \\\\"
+                    f"{reg_col} & {s_name} & {hv_str} & {igd_str} & {eps_str} & {sp_str} & {feas_str} & {cpu_str} & {rt_str} \\\\"
                 )
         tex_lines.extend([
             "\\bottomrule",
@@ -360,8 +376,8 @@ def generate_table4_ranks(
     for _, r in df.iterrows():
         md_lines.append(f"| {int(r['order'])} | {r['display_name']} | {r['family']} | {r['mean_rank']:.2f} |")
     md_lines.append(
-        "\n*Note: Solvers ranked by relative hypervolume (higher = better; rank 1 = best). "
-        "Solvers not run on large instances (exact solvers on L1–L5) were assigned the tied worst rank (Decision D12).*"
+        "\n*Note: Solvers ranked by relative hypervolume over complete paired instances (higher = better; rank 1 = best). "
+        "Zero cells were imputed; unexecuted NOT_RUN observations (e.g. exact solvers on Large) are excluded rather than ranked last.*"
     )
     md_path = tables_dir / "table4_ranks.md"
     md_path.write_text("\n".join(md_lines), encoding="utf-8")
@@ -455,14 +471,16 @@ def generate_table_sensitivity(
             f_main = json.load(f)
         with open(nemenyi_file, "r", encoding="utf-8") as f:
             n_main = json.load(f)
+        main_N = f_main.get("N", 10)
+        main_k = f_main.get("k", 8)
         rows.append({
-            "analysis": "Main (all solvers, N=15)",
-            "N": f_main.get("N", 15),
-            "k": f_main.get("k", 8),
+            "analysis": f"Main (complete-case, N={main_N}, k={main_k})",
+            "N": main_N,
+            "k": main_k,
             "chi2": f_main.get("chi2", float("nan")),
             "p": f_main.get("p", "N/A"),
             "CD": n_main.get("CD", float("nan")),
-            "imputation": "Worst rank for exact on L1–L5",
+            "imputation": "None (complete paired blocks; 0 cells imputed)",
         })
 
     # S1

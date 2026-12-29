@@ -163,11 +163,11 @@ def compute_metrics_table(
                     "error": is_error,
                     "n_solutions": s.n_solutions,
                     "n_feasible": s.n_feasible,
-                    "feasibility_rate": 0.0,
+                    "feasibility_rate": float("nan"),
                     "front_size": 0,
                     "ref_front_size": len(R),
-                    "hv_abs_norm": 0.0,
-                    "hv_rel": 0.0,
+                    "hv_abs_norm": float("nan"),
+                    "hv_rel": float("nan"),
                     "igd_plus": float("nan"),
                     "eps_plus": float("nan"),
                     "spread": float("nan"),
@@ -308,22 +308,35 @@ def aggregate_by_instance_solver(df: pd.DataFrame) -> pd.DataFrame:
         inst_id, regime, n, m, solver, family, model = keys
 
         n_seeds = len(grp)
-        # Runtime aggregates exclude not_run records
-        valid_runtimes = grp[~grp["not_run"]]
+        valid_runs = grp[~grp["not_run"]]
+        all_not_run = bool(grp["not_run"].all())
 
         mean_wall = (
-            float(valid_runtimes["runtime_wall_s"].mean())
-            if not valid_runtimes.empty
+            float(valid_runs["runtime_wall_s"].mean())
+            if not valid_runs.empty
             else float("nan")
         )
         mean_cpu = (
-            float(valid_runtimes["runtime_cpu_s"].mean())
-            if not valid_runtimes.empty
+            float(valid_runs["runtime_cpu_s"].mean())
+            if not valid_runs.empty
             else float("nan")
         )
 
-        hv_rel_vals = grp["hv_rel"].to_numpy(dtype=np.float64)
-        hv_std = float(np.std(hv_rel_vals, ddof=0)) if len(hv_rel_vals) > 1 else 0.0
+        if all_not_run:
+            hv_mean = float("nan")
+            hv_std = float("nan")
+            hv_min = float("nan")
+            hv_max = float("nan")
+            feas_mean = float("nan")
+            front_mean = float("nan")
+        else:
+            hv_valid = valid_runs["hv_rel"].dropna().to_numpy(dtype=np.float64)
+            hv_mean = float(np.mean(hv_valid)) if len(hv_valid) > 0 else float("nan")
+            hv_std = float(np.std(hv_valid, ddof=0)) if len(hv_valid) > 1 else 0.0
+            hv_min = float(np.min(hv_valid)) if len(hv_valid) > 0 else float("nan")
+            hv_max = float(np.max(hv_valid)) if len(hv_valid) > 0 else float("nan")
+            feas_mean = float(valid_runs["feasibility_rate"].mean())
+            front_mean = float(valid_runs["front_size"].mean())
 
         agg_rows.append(
             {
@@ -335,19 +348,19 @@ def aggregate_by_instance_solver(df: pd.DataFrame) -> pd.DataFrame:
                 "family": family,
                 "model": model,
                 "n_seeds": n_seeds,
-                "hv_rel": float(grp["hv_rel"].mean()),
+                "hv_rel": hv_mean,
                 "hv_rel_std": hv_std,
-                "hv_rel_min": float(grp["hv_rel"].min()),
-                "hv_rel_max": float(grp["hv_rel"].max()),
+                "hv_rel_min": hv_min,
+                "hv_rel_max": hv_max,
                 "igd_plus": float(grp["igd_plus"].mean()),
                 "eps_plus": float(grp["eps_plus"].mean()),
                 "spread": float(grp["spread"].mean()),
-                "feasibility_rate": float(grp["feasibility_rate"].mean()),
-                "front_size": float(grp["front_size"].mean()),
+                "feasibility_rate": feas_mean,
+                "front_size": front_mean,
                 "ref_front_size": int(grp["ref_front_size"].iloc[0]),
                 "runtime_wall_s": mean_wall,
                 "runtime_cpu_s": mean_cpu,
-                "not_run": bool(grp["not_run"].any()),
+                "not_run": all_not_run,
                 "error": bool(grp["error"].any()),
             }
         )

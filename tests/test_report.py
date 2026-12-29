@@ -272,6 +272,19 @@ class TestReporting:
         assert "\\begin{table" in t2_tex
         assert "\\toprule" in t2_tex
         assert "\\bottomrule" in t2_tex
+        assert "ε" not in t2_tex
+        assert "MIQCP + $\\epsilon$-constraint" in t2_tex
+
+        t3_tex = (paper_tables_dir / "table3_metrics.tex").read_text(encoding="utf-8")
+        assert "CPU (s)" in t3_tex
+        assert "Wall (s)" in t3_tex
+        assert "ε" not in t3_tex
+
+        # Check Table 2 greedy mechanism & Figures display name
+        t2_md = (run_dir / "report" / "tables" / "table2_solvers.md").read_text(encoding="utf-8")
+        assert "least-loaded tie breaking" not in t2_md
+        from benchzero.reporting.figures import SOLVER_DISPLAY
+        assert SOLVER_DISPLAY["milp_eps"] == "MIQCP + ε-constraint"
 
     def test_in11_verify_passes_and_fails_on_tampered_file(self, synthetic_benchmark_run):
         """IN-11: verify passes on untouched run and fails on altered file."""

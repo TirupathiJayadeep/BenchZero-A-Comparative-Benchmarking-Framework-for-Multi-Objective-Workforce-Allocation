@@ -5,6 +5,7 @@ See REPRODUCIBILITY.md §3 and §8.
 
 from __future__ import annotations
 
+import ctypes
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -64,6 +65,38 @@ def _get_scip_version() -> str:
         return str(model.version())
     finally:
         model.freeProb()
+
+
+def _get_total_ram_bytes() -> int | None:
+    """Return total installed physical RAM in bytes if reliably detectable."""
+    if os.name == "nt":
+        try:
+            class _MEMORYSTATUSEX(ctypes.Structure):
+                _fields_ = [
+                    ("dwLength", ctypes.c_ulong),
+                    ("dwMemoryLoad", ctypes.c_ulong),
+                    ("ullTotalPhys", ctypes.c_ulonglong),
+                    ("ullAvailPhys", ctypes.c_ulonglong),
+                    ("ullTotalPageFile", ctypes.c_ulonglong),
+                    ("ullAvailPageFile", ctypes.c_ulonglong),
+                    ("ullTotalVirtual", ctypes.c_ulonglong),
+                    ("ullAvailVirtual", ctypes.c_ulonglong),
+                    ("sullAvailExtendedVirtual", ctypes.c_ulonglong),
+                ]
+
+            stat = _MEMORYSTATUSEX(dwLength=ctypes.sizeof(_MEMORYSTATUSEX))
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
+                return int(stat.ullTotalPhys)
+        except (OSError, AttributeError, ValueError):
+            return None
+    try:
+        pages = os.sysconf("SC_PHYS_PAGES")
+        page_size = os.sysconf("SC_PAGE_SIZE")
+        if pages > 0 and page_size > 0:
+            return int(pages * page_size)
+    except (OSError, AttributeError, ValueError):
+        return None
+    return None
 
 
 def parse_approved_decisions(register_path: Path) -> list[dict[str, str]]:
@@ -194,6 +227,9 @@ def build_manifest(
         "cp_lex": f"cp_workers={cfg.cp_workers}, random_seed={cfg.cp_random_seed}",
     }
 
+    total_ram_bytes = _get_total_ram_bytes()
+    total_ram_gb = round(total_ram_bytes / (1024 ** 3), 2) if total_ram_bytes is not None else None
+
     return {
         "schema_version": "1.0",
         "blueprint_version": "1.0",
@@ -215,6 +251,9 @@ def build_manifest(
         "processor": platform.processor(),
         "cpu_count_logical": os.cpu_count() or 1,
         "physical_cores": cfg.physical_cores,
+        "total_ram_bytes": total_ram_bytes,
+        "total_ram_gib": total_ram_gb,
+        "keep_awake_windows": os.name == "nt",
         "parallel_workers": cfg.parallel_workers,
         "runtime_comparison_valid": bool(
             cfg.physical_cores is not None and cfg.parallel_workers <= cfg.physical_cores

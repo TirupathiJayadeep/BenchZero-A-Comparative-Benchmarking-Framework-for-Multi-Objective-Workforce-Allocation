@@ -161,7 +161,7 @@ def verify_run(
                 val_r = recomp_summary.get(k)
                 val_o = orig_summary.get(k)
                 if val_r is not None and val_o is not None:
-                    if not np.isclose(float(val_r), float(val_o), atol=1e-5):
+                    if not np.isclose(float(val_r), float(val_o), atol=1e-5, equal_nan=True):
                         return False, f"Recomputation mismatch in stats_summary.json: key '{k}' ({val_r} != {val_o})"
 
     return True, "Verification successful: all file hashes match and recomputations verified"
