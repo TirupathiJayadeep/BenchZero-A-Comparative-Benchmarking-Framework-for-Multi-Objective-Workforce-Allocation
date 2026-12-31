@@ -1,8 +1,9 @@
-# BenchZero .gitignore
-
-# Results (ignore regenerable/smoke runs, keep official benchmark artifacts)
+# Keep the verified baseline and reconstructed study.
 results/*
-!results/official_run/
+!results/paretobench_serial/
+!results/paretobench_figure4/
+.coverage
+.ruff_cache/
 
 # Python bytecode
 __pycache__/

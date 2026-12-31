@@ -1,2 +1,3 @@
-# Preserve exact bytes/line endings in immutable official benchmark artifacts
-results/official_run/** -text
+# Preserve the archived benchmark data and published outputs.
+results/paretobench_serial/** -text
+results/paretobench_figure4/** -text

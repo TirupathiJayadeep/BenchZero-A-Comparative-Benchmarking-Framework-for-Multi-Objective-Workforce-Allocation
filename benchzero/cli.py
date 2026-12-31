@@ -311,11 +311,17 @@ def cmd_all(args: argparse.Namespace) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """BenchZero CLI entry point."""
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args and args[0] == "paretobench":
+        from benchzero.pareto_run import main as pareto_main
+
+        return pareto_main(args[1:])
     parser = argparse.ArgumentParser(
         prog="benchzero",
         description="BenchZero: Multi-Objective Workforce Allocation Benchmarking Framework",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
+    subparsers.add_parser("paretobench", help="Run the ParetoBench-WA three-objective study")
 
     # 1. generate
     p_gen = subparsers.add_parser("generate", help="Generate instances and check fingerprints")
