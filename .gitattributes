@@ -1,3 +1,4 @@
 # Preserve the archived benchmark data and published outputs.
-results/paretobench_serial/** -text
-results/paretobench_figure4/** -text
+results/final/*.npz -text
+results/final/*.csv text eol=lf
+results/final/*.json text eol=lf

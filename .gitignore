@@ -1,7 +1,6 @@
-# Keep the verified baseline and reconstructed study.
+# Keep only the final study.
 results/*
-!results/paretobench_serial/
-!results/paretobench_figure4/
+!results/final/
 .coverage
 .ruff_cache/
 

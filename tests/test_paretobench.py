@@ -17,15 +17,10 @@ def test_instance_and_weights():
     assert lattice(8).shape == (45, 3)
 
 
-def test_figure4_generator_stream():
-    model = Instance("M", 1003, generator="figure4")
-    assert model.d.sum() == 377
+def test_final_generator_stream():
+    model = Instance("M", 1003)
+    assert model.d.sum() == 379
     assert model.cap.max() == 31
-    x = model.construct(None, WEIGHTS[-1] / model.scale)
-    values, violation = model.evaluate(x[None])
-    assert violation[0] == 0
-    assert values[0, 0] == pytest.approx(12950.76236)
-    assert Instance("M", 1003).d.sum() == 379
 
 
 def test_objectives_and_excess_hours():
@@ -63,15 +58,3 @@ def test_weighted_milp_and_local_search():
     assert scores[1] <= scores[0] + 1e-10
     if details[0][1] == 0:
         assert scores[2] <= scores[1] + 1e-8
-
-
-def test_tightened_milp_formulation():
-    model = Instance("S", 1001)
-    weights = WEIGHTS[3:4]
-    baseline, original = model.exact(weights, 5)
-    candidate, alternative = model.exact(weights, 5, tightened=True)
-    values, violation = model.evaluate(np.vstack([baseline, candidate]))
-    assert not violation.any()
-    if original[0][1] == alternative[0][1] == 0:
-        scores = values @ (weights[0] / model.scale)
-        np.testing.assert_allclose(scores[0], scores[1], rtol=1e-4)

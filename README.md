@@ -2,23 +2,19 @@
 
 A reproducible benchmark for multi-objective workforce allocation across exact, heuristic and metaheuristic solvers. The three objectives are cost, maximum workload and duration-weighted skill gap.
 
-## Run the study
+## Reproduction
 
-Install Python 3.13 and the pinned dependencies with `python -m pip install -r requirements.lock`. Run the tests with `python -m pytest`.
+Use Python 3.13.5 and install the pinned packages with `python -m pip install -r requirements.lock`. Run `python -m pytest` to check the implementation and the instance fingerprints.
 
-- `python -m benchzero paretobench --out results/paretobench_serial` runs or resumes the 30-instance sequential benchmark.
-- `python -m benchzero.pareto_reconstruction` runs or resumes the large-instance experiment using the generator reconstructed from Figure 4.
-- `python -m benchzero.pareto_diagnosis` compares MILP formulations using the sequential baseline.
+Run `python -m paper.verify` to independently check the archived results. Run `python -m benchzero paretobench --out results/final --workers 1` to validate the archived assignments and regenerate the tables and plots. For a new run, use an empty output folder. Use a single worker and set OPENBLAS_NUM_THREADS, OMP_NUM_THREADS and MKL_NUM_THREADS to 1 before launching Python.
 
-The first two commands score existing archives when the output directories are complete. Use a fresh output directory for a new sequential run.
+## Final study
 
-## Results
+- [Revised manuscript](paper/ParetoBench-WA.docx) and [PDF](paper/ParetoBench-WA.pdf)
+- [Protocol and assumptions](docs/paretobench.md)
+- [Results for all 210 primary runs](results/final/metrics.csv)
+- [MILP gaps and stopping criteria](results/final/milp_summary.csv)
+- [Time calibration trials](results/final/calibration.csv)
+- [Paired tests](results/final/pairwise.csv)
 
-| Study | Large-instance MILP mean hypervolume | Data |
-|---|---:|---|
-| Sequential baseline | 0.653 | [Tables and raw archives](results/paretobench_serial/) |
-| Figure 4 reconstruction | 0.771 | [Summary](results/paretobench_figure4/summary.csv) · [Per-seed comparison](results/paretobench_figure4/paired.csv) |
-
-The reconstruction uses ten weights per instance and a four-second MILP time limit per weight. It matches the published mean to three decimals. The original generator was unavailable, so the exact instance data remain uncertain.
-
-See the [protocol and implementation choices](docs/paretobench.md) for the model, budgets and interpretation of results. The `benchzero` package also includes the earlier four-objective benchmark and its technical specifications.
+The manuscript uses only the final single-worker study. The original supplementary generator was unavailable. The paper specifies the implemented generator and records the environment used for the final study.

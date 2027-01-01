@@ -15,9 +15,9 @@ from benchzero.stats.friedman import friedman_test
 from benchzero.stats.nemenyi import nemenyi_test
 
 
-def score(root, size, seed, matched, convergence, gaps, *, generator="legacy"):
+def score(root, size, seed, matched, convergence, gaps):
     """Validate assignment archives and score them against one pooled reference."""
-    model = Instance(size, seed, generator=generator)
+    model = Instance(size, seed)
     archives = {}
     for name in SOLVERS:
         if matched and name == "Random Search":
@@ -158,7 +158,8 @@ def scaling(root):
                     size=size,
                     seed=seed,
                     seconds=time,
-                    proven=int(status == 0),
+                    tolerance_met=int(status == 0),
+                    zero_gap=int(status == 0 and gap == 0),
                     gap_percent=100 * gap,
                     milp=exact,
                     greedy=greedy,
@@ -168,12 +169,13 @@ def scaling(root):
     frame = pd.DataFrame(rows)
     frame.to_csv(root / "scalability.csv", index=False)
     table = frame.groupby("size", sort=False).mean().drop(columns="seed")
-    table["proven"] = frame.groupby("size").proven.sum()
+    for name in ("tolerance_met", "zero_gap"):
+        table[name] = frame.groupby("size")[name].sum()
     table.to_csv(root / "table5.csv")
     return table
 
 
-def report(root):
+def report(root, *, workers=1):
     """Export the main, hybrid, scalability and time-matched results."""
     protocol = {
         "python": platform.python_version(),
@@ -193,6 +195,12 @@ def report(root):
         "scalability_seeds": [1001, 1002, 1003],
         "matched_seeds": [1001, 1002, 1003, 1004],
         "skills": 5,
+        "generator": "legacy",
+        "workers": workers,
+        "solver_threads": 1,
+        "matched_tolerance": 0.05,
+        "machine": platform.platform(),
+        "cpu": platform.processor(),
         "requirement_probability": 0.5,
         "weights": WEIGHTS.tolist(),
         "moead_weights": lattice(8).tolist(),
@@ -227,66 +235,47 @@ def report(root):
         points=("points", "mean"),
     )
     summary.to_csv(root / "tables3_4.csv")
-    comparison(root, summary)
+    weights = pd.DataFrame(gaps)
+    weights["met_tolerance"] = weights.status == 0
+    weights["zero_gap"] = weights.met_tolerance & (weights.gap == 0)
+    weights["gap_percent"] = weights.gap * 100
+    weights.groupby("size", sort=False).agg(
+        weights=("weight", "size"),
+        met_tolerance=("met_tolerance", "sum"),
+        zero_gap=("zero_gap", "sum"),
+        mean_gap_percent=("gap_percent", "mean"),
+        max_gap_percent=("gap_percent", "max"),
+        seconds=("seconds", "sum"),
+    ).to_csv(root / "milp_summary.csv")
     matched = pd.DataFrame(matched)
     targets = matched.loc[matched.solver == "MILP-WS"].set_index("seed").seconds
     matched["milp_seconds"] = matched.seed.map(targets)
     matched["time_ratio"] = matched.seconds / matched.milp_seconds
     matched.to_csv(root / "time_matched.csv", index=False)
+    attempts = []
+    for seed in range(1001, 1005):
+        for solver in SOLVERS[-3:]:
+            with np.load(root / f"matched_{solver}_L_{seed}.npz") as data:
+                if "calibration" in data:
+                    for trial, (budget, elapsed) in enumerate(data["calibration"], 1):
+                        attempts.append(
+                            dict(
+                                seed=seed,
+                                solver=solver,
+                                trial=trial,
+                                evaluations=int(budget),
+                                seconds=elapsed,
+                                target=targets[seed],
+                                selected=elapsed == float(data["seconds"]),
+                            )
+                        )
+    if attempts:
+        pd.DataFrame(attempts).to_csv(root / "calibration.csv", index=False)
     matched.groupby("solver", sort=False)[["hv", "igd_plus", "seconds"]].agg(
         ["mean", "std"]
     ).to_csv(root / "table7.csv")
     posthoc = statistics(root, frame)
     plots(root, frame, trace, scaling(root), posthoc, matched)
-
-
-def comparison(root, summary):
-    """Compare measured class means with Tables 3 and 4 of ParetoBench-WA."""
-    published = {
-        "hv": [
-            [0.094, 0.023, 0.003],
-            [0.435, 0.293, 0.348],
-            [0.476, 0.359, 0.378],
-            [0.817, 0.790, 0.771],
-            [0.521, 0.448, 0.415],
-            [0.575, 0.438, 0.372],
-            [0.623, 0.539, 0.428],
-        ],
-        "igd_plus": [
-            [0.623, 0.798, 0.792],
-            [0.243, 0.302, 0.251],
-            [0.223, 0.262, 0.246],
-            [0.049, 0.063, 0.069],
-            [0.182, 0.146, 0.118],
-            [0.142, 0.177, 0.152],
-            [0.082, 0.106, 0.148],
-        ],
-        "cr": [
-            [0, 0, 0],
-            [0.039, 0.009, 0.009],
-            [0.055, 0.041, 0.034],
-            [0.294, 0.217, 0.118],
-            [0.089, 0.295, 0.348],
-            [0.100, 0.096, 0.166],
-            [0.451, 0.345, 0.324],
-        ],
-    }
-    rows = []
-    for metric, means in published.items():
-        for solver, values in zip(SOLVERS, means):
-            for size, reference in zip("SML", values):
-                measured = summary.loc[(size, solver), metric]
-                rows.append(
-                    dict(
-                        metric=metric,
-                        solver=solver,
-                        size=size,
-                        paper=reference,
-                        measured=measured,
-                        difference=measured - reference,
-                    )
-                )
-    pd.DataFrame(rows).to_csv(root / "comparison.csv", index=False)
 
 
 def plots(root, frame, trace, scale, posthoc, matched):
@@ -299,8 +288,63 @@ def plots(root, frame, trace, scale, posthoc, matched):
     def save(fig, number):
         fig.tight_layout()
         fig.savefig(root / f"figure{number}.pdf")
+        fig.savefig(root / f"figure{number}.png", dpi=200)
         plt.close(fig)
 
+    for number, labels in (
+        (
+            1,
+            [
+                "Instance generator",
+                "Model and evaluator",
+                "Solver adapters",
+                "Quality indicators",
+                "Statistical analysis",
+                "Run archives",
+            ],
+        ),
+        (
+            2,
+            [
+                "Generate instance",
+                "Run seven solvers",
+                "Pool feasible fronts",
+                "Normalise objectives",
+                "Score each solver",
+                "Compare ranks",
+            ],
+        ),
+    ):
+        fig, ax = plt.subplots(figsize=(10, 2.4))
+        ax.axis("off")
+        for index, label in enumerate(labels):
+            x, y = (index % 3 if index < 3 else 5 - index), int(index < 3)
+            ax.text(
+                x,
+                y,
+                label,
+                ha="center",
+                va="center",
+                fontsize=12,
+                bbox=dict(boxstyle="round,pad=.55", fc="#edf4f9", ec="#325775"),
+            )
+            if index in (0, 1, 3, 4):
+                direction = 1 if index < 3 else -1
+                ax.annotate(
+                    "",
+                    (x + 0.63 * direction, y),
+                    (x + 0.37 * direction, y),
+                    arrowprops=dict(arrowstyle="->", color="#325775"),
+                )
+            if index == 2:
+                ax.annotate(
+                    "",
+                    (x, 0.22),
+                    (x, 0.78),
+                    arrowprops=dict(arrowstyle="->", color="#325775"),
+                )
+        ax.set(xlim=(-0.6, 2.6), ylim=(-0.4, 1.4))
+        save(fig, number)
     fig, axes = plt.subplots(1, 3, figsize=(14, 5))
     for size, ax in zip("SML", axes):
         block = frame[frame["size"] == size]
@@ -314,6 +358,7 @@ def plots(root, frame, trace, scale, posthoc, matched):
     for solver in SOLVERS:
         prefix = "milp" if solver == "MILP-WS" else solver
         values = np.load(root / f"{prefix}_M_1003.npz")["values"]
+        values = values[front(values)]
         for ax, (i, j) in zip(axes, combinations(range(3), 2)):
             ax.scatter(
                 values[:, i],
@@ -356,12 +401,12 @@ def plots(root, frame, trace, scale, posthoc, matched):
     axes[1].plot(scale.index, scale.seconds, "o-")
     for size, row in scale.iterrows():
         axes[1].annotate(
-            f"{int(row.proven)}/3",
+            f"{int(row.tolerance_met)}/3",
             (size, row.seconds),
             xytext=(0, 7),
             textcoords="offset points",
         )
-    axes[1].set(ylabel="Seconds", title="Equal-weight MILP")
+    axes[1].set(ylabel="Seconds", title="Equal-weight MILP (tolerance met)")
     save(fig, 6)
 
     fig, ax = plt.subplots(figsize=(9, 4))

@@ -2,6 +2,7 @@
 
 from itertools import product
 from time import perf_counter
+from warnings import catch_warnings, filterwarnings
 
 import numpy as np
 from scipy.optimize import Bounds, LinearConstraint, milp
@@ -25,17 +26,14 @@ WEIGHTS = lattice(3, 0.02)
 
 
 class Instance:
-    def __init__(self, size, seed, *, generator="legacy"):
+    def __init__(self, size, seed):
         self.n, self.m, self.budget, self.limit, self.population = CLASSES[size]
         self.seed = seed
         rng = np.random.default_rng(seed)
         skills = rng.beta(2.5, 2, (self.n, 5))
         req = rng.random((self.m, 5)) * (rng.random((self.m, 5)) < 0.5)
-        if generator not in ("legacy", "figure4"):
-            raise ValueError(f"Unknown generator {generator}")
-        # Keep the original stream for archived experiments. The Figure 4
-        # reconstruction uses a deterministic fallback for empty rows.
-        req[req.sum(1) == 0, 0] = rng.random() if generator == "legacy" else 0.5
+        # Consume one draw per instance, including when all rows are nonempty.
+        req[req.sum(1) == 0, 0] = rng.random()
         self.d = rng.integers(1, 9, self.m)
         wages = 20 + 30 * skills.mean(1) + rng.normal(0, 2, self.n)
         total = self.d.sum()
@@ -115,14 +113,9 @@ class Instance:
             else:
                 return x
 
-    def exact(self, weights, limit, *, tightened=False):
-        if tightened:
-            # Worker-major columns group the variables of each capacity row.
-            assignment = kron(np.ones((1, self.n)), eye(self.m))
-            loads = kron(eye(self.n), self.d[None, :])
-        else:
-            assignment = kron(eye(self.m), np.ones((1, self.n)))
-            loads = kron(self.d[None, :], eye(self.n))
+    def exact(self, weights, limit):
+        assignment = kron(eye(self.m), np.ones((1, self.n)))
+        loads = kron(self.d[None, :], eye(self.n))
         matrix = hstack(
             [
                 vstack([assignment, loads, loads]),
@@ -138,21 +131,23 @@ class Instance:
         for weight in weights:
             cost, peak, gap = weight / self.scale
             coefficients = cost * self.cost + gap * self.gap
-            if tightened:
-                coefficients = coefficients.T
             objective = np.r_[coefficients.ravel(), peak]
             lower = np.zeros(len(objective))
             upper = np.ones(len(objective))
-            lower[-1] = np.ceil(self.low[1]) if tightened else 0
-            upper[-1] = self.cap.max() if tightened else np.inf
+            upper[-1] = np.inf
             start = perf_counter()
-            result = milp(
-                objective,
-                integrality=np.r_[np.ones(self.n * self.m), int(tightened)],
-                bounds=Bounds(lower, upper),
-                constraints=constraints,
-                options={"time_limit": limit, "mip_rel_gap": 1e-4},
-            )
+            # SciPy forwards native HiGHS options outside its public option set.
+            with catch_warnings():
+                filterwarnings(
+                    "ignore", message=r"Unrecognized options detected: .*threads"
+                )
+                result = milp(
+                    objective,
+                    integrality=np.r_[np.ones(self.n * self.m), 0],
+                    bounds=Bounds(lower, upper),
+                    constraints=constraints,
+                    options={"time_limit": limit, "mip_rel_gap": 1e-4, "threads": 1},
+                )
             details.append(
                 [
                     perf_counter() - start,
@@ -161,10 +156,7 @@ class Instance:
                 ]
             )
             if result.x is not None:
-                if tightened:
-                    solutions.append(result.x[:-1].reshape(self.n, self.m).argmax(0))
-                else:
-                    solutions.append(result.x[:-1].reshape(self.m, self.n).argmax(1))
+                solutions.append(result.x[:-1].reshape(self.m, self.n).argmax(1))
         return np.array(solutions).reshape(-1, self.m), details
 
 
@@ -174,7 +166,7 @@ def _save_archive(path, **fields):
     temporary.replace(path)
 
 
-def exact_run(size, seed, path, scaling=False, *, tightened=False):
+def exact_run(size, seed, path, scaling=False):
     """Persist MILP incumbents and per-weight termination details."""
     if path.exists():
         return
@@ -183,10 +175,9 @@ def exact_run(size, seed, path, scaling=False, *, tightened=False):
     x, details = model.exact(
         weights,
         12 if scaling else model.limit,
-        tightened=tightened,
     )
     values, violation = model.evaluate(x)
-    if violation.any() or not len(x):
+    if violation.any() or len(x) != len(weights):
         raise RuntimeError(f"Invalid MILP result {size} {seed}")
     _save_archive(
         path, x=x, values=values, details=np.array(details, float), weights=weights
@@ -407,19 +398,24 @@ def matched_run(seed, root):
         budget = max(
             100, round(model.budget * target / float(baseline["seconds"]) / 10) * 10
         )
-        result = solve(model, solver, budget)
-        result = _calibrate(model, solver, result, target)
+        result = _calibrate(model, solver, budget, target)
         _save_archive(path, **result)
 
 
-def _calibrate(model, solver, result, target):
-    """Allow one timing correction and keep the closest run."""
-    if abs(result["seconds"] / target - 1) <= 0.2:
-        return result
-    adjusted = max(
-        100, round(result["evaluations"] * target / result["seconds"] / 10) * 10
-    )
-    retry = solve(model, solver, adjusted)
-    if abs(retry["seconds"] - target) < abs(result["seconds"] - target):
-        return retry
-    return result
+def _calibrate(model, solver, budget, target):
+    """Adjust the FE budget using timing alone, retaining the closest run."""
+    attempts = []
+    best = None
+    for attempt in range(8):
+        candidate = solve(model, solver, budget)
+        elapsed = candidate["seconds"]
+        attempts.append((budget, elapsed))
+        if best is None or abs(elapsed - target) < abs(best["seconds"] - target):
+            best = candidate
+        if abs(elapsed / target - 1) <= 0.05:
+            break
+        if attempt >= 4:
+            budget, elapsed = best["evaluations"], best["seconds"]
+        budget = max(100, round(budget * target / elapsed / 10) * 10)
+    best["calibration"] = np.array(attempts)
+    return best

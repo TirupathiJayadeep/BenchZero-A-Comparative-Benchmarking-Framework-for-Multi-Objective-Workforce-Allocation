@@ -22,6 +22,22 @@ def run(root, workers):
     root.mkdir(parents=True, exist_ok=True)
     for key in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
         os.environ[key] = "1"
+    if workers == 1:
+        for size in "SML":
+            for seed in range(1001, 1011):
+                approximate_run(size, seed, root)
+        for job in jobs(root):
+            exact_run(*job)
+        for seed in range(1001, 1005):
+            matched_run(seed, root)
+    else:
+        _parallel(root, workers)
+    from benchzero.pareto_report import report
+
+    report(root, workers=workers)
+
+
+def _parallel(root, workers):
     with ProcessPoolExecutor(workers) as pool:
         futures = [
             pool.submit(approximate_run, size, seed, root)
@@ -34,9 +50,6 @@ def run(root, workers):
         for future in futures:
             future.result()
         list(pool.map(matched_run, range(1001, 1005), [root] * 4))
-    from benchzero.pareto_report import report
-
-    report(root)
 
 
 def main(argv=None):

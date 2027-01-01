@@ -1,0 +1,189 @@
+{
+  "alpha": 0.05,
+  "q_range": 4.1695541550065425,
+  "q_alpha": 2.948320017529671,
+  "SE": 0.5577733510227171,
+  "CD": 1.6444943360648805,
+  "groups": [
+    [
+      "MILP-WS",
+      "MOEA-D"
+    ],
+    [
+      "MOEA-D",
+      "SA-MW"
+    ],
+    [
+      "SA-MW",
+      "NSGA-II",
+      "LS-MW"
+    ],
+    [
+      "LS-MW",
+      "Greedy-MW"
+    ],
+    [
+      "Greedy-MW",
+      "Random Search"
+    ]
+  ],
+  "post_hoc_interpretable": true,
+  "pairwise": [
+    {
+      "solver_a": "Random Search",
+      "solver_b": "Greedy-MW",
+      "abs_rank_diff": 1.116667,
+      "p": 0.41325506228738884,
+      "significant": false
+    },
+    {
+      "solver_a": "Random Search",
+      "solver_b": "LS-MW",
+      "abs_rank_diff": 2.216667,
+      "p": 0.0013770610567144237,
+      "significant": true
+    },
+    {
+      "solver_a": "Random Search",
+      "solver_b": "MILP-WS",
+      "abs_rank_diff": 5.9,
+      "p": 0.0,
+      "significant": true
+    },
+    {
+      "solver_a": "Random Search",
+      "solver_b": "SA-MW",
+      "abs_rank_diff": 3.466667,
+      "p": 1.0752096657462573e-08,
+      "significant": true
+    },
+    {
+      "solver_a": "Random Search",
+      "solver_b": "NSGA-II",
+      "abs_rank_diff": 3.266667,
+      "p": 9.893977981345614e-08,
+      "significant": true
+    },
+    {
+      "solver_a": "Random Search",
+      "solver_b": "MOEA-D",
+      "abs_rank_diff": 5.033333,
+      "p": 1.1102230246251565e-16,
+      "significant": true
+    },
+    {
+      "solver_a": "Greedy-MW",
+      "solver_b": "LS-MW",
+      "abs_rank_diff": 1.1,
+      "p": 0.43254185578688864,
+      "significant": false
+    },
+    {
+      "solver_a": "Greedy-MW",
+      "solver_b": "MILP-WS",
+      "abs_rank_diff": 4.783333,
+      "p": 3.3306690738754696e-16,
+      "significant": true
+    },
+    {
+      "solver_a": "Greedy-MW",
+      "solver_b": "SA-MW",
+      "abs_rank_diff": 2.35,
+      "p": 0.0005021151097513998,
+      "significant": true
+    },
+    {
+      "solver_a": "Greedy-MW",
+      "solver_b": "NSGA-II",
+      "abs_rank_diff": 2.15,
+      "p": 0.0022278699207001207,
+      "significant": true
+    },
+    {
+      "solver_a": "Greedy-MW",
+      "solver_b": "MOEA-D",
+      "abs_rank_diff": 3.916667,
+      "p": 4.593192493018705e-11,
+      "significant": true
+    },
+    {
+      "solver_a": "LS-MW",
+      "solver_b": "MILP-WS",
+      "abs_rank_diff": 3.683333,
+      "p": 8.420685260190908e-10,
+      "significant": true
+    },
+    {
+      "solver_a": "LS-MW",
+      "solver_b": "SA-MW",
+      "abs_rank_diff": 1.25,
+      "p": 0.27346187631182806,
+      "significant": false
+    },
+    {
+      "solver_a": "LS-MW",
+      "solver_b": "NSGA-II",
+      "abs_rank_diff": 1.05,
+      "p": 0.49199292925650917,
+      "significant": false
+    },
+    {
+      "solver_a": "LS-MW",
+      "solver_b": "MOEA-D",
+      "abs_rank_diff": 2.816667,
+      "p": 9.168952487925708e-06,
+      "significant": true
+    },
+    {
+      "solver_a": "MILP-WS",
+      "solver_b": "SA-MW",
+      "abs_rank_diff": 2.433333,
+      "p": 0.0002591085899701362,
+      "significant": true
+    },
+    {
+      "solver_a": "MILP-WS",
+      "solver_b": "NSGA-II",
+      "abs_rank_diff": 2.633333,
+      "p": 4.81470207703838e-05,
+      "significant": true
+    },
+    {
+      "solver_a": "MILP-WS",
+      "solver_b": "MOEA-D",
+      "abs_rank_diff": 0.866667,
+      "p": 0.7119017300607022,
+      "significant": false
+    },
+    {
+      "solver_a": "SA-MW",
+      "solver_b": "NSGA-II",
+      "abs_rank_diff": 0.2,
+      "p": 0.9998329709391733,
+      "significant": false
+    },
+    {
+      "solver_a": "SA-MW",
+      "solver_b": "MOEA-D",
+      "abs_rank_diff": 1.566667,
+      "p": 0.07378332236877805,
+      "significant": false
+    },
+    {
+      "solver_a": "NSGA-II",
+      "solver_b": "MOEA-D",
+      "abs_rank_diff": 1.766667,
+      "p": 0.02581261020449155,
+      "significant": true
+    }
+  ],
+  "mean_ranks": {
+    "Random Search": 7.0,
+    "Greedy-MW": 5.883333333333334,
+    "LS-MW": 4.783333333333333,
+    "MILP-WS": 1.1,
+    "SA-MW": 3.533333333333333,
+    "NSGA-II": 3.7333333333333334,
+    "MOEA-D": 1.9666666666666666
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "metric": "hv",
+  "N": 30,
+  "k": 7,
+  "chi2_raw": 167.10357142857134,
+  "tie_correction": 0.9994047619047619,
+  "chi2": 167.2030970815961,
+  "df": 6,
+  "p": "< 1e-16",
+  "iman_davenport_F": 378.9111979893856,
+  "iman_davenport_p": "< 1e-16",
+  "alpha": 0.05,
+  "scipy_agreement": true,
+  "significant": true,
+  "critical_difference": 1.6444943360648805
+}
