@@ -43,8 +43,10 @@ The manuscript uses the sequential run in `results/final`. The generator consume
 
 ## Verification
 
-Use Python 3.13.5 and install `requirements.lock`. Run `python -m pytest` from the repository root. The golden fingerprints cover the earlier four-objective generator and depend on the pinned numerical stack. The final protocol records the actual Python and package versions. HiGHS receives a one-thread option. For fresh timing measurements, set OPENBLAS_NUM_THREADS, OMP_NUM_THREADS and MKL_NUM_THREADS to 1 before starting Python.
+The [medium and large MILP audit](milp-reproduction-audit.md) documents a separately pinned reproduction with the original paper's NumPy and SciPy versions.
+
+Use Python 3.13.5 and install `requirements.lock`, then apply `requirements-paper-stack.txt` with `python -m pip install --no-deps -r requirements-paper-stack.txt`. Run `python -m pytest` from the repository root. The golden fingerprints cover the earlier four-objective generator. The final protocol records the actual Python and package versions. HiGHS receives a one-thread option. For fresh timing measurements, set OPENBLAS_NUM_THREADS, OMP_NUM_THREADS and MKL_NUM_THREADS to 1 before starting Python.
 
 The command `python -m benchzero paretobench --out results/final --workers 1` rescans the archived assignments and rebuilds the statistics and plots. For a fresh experiment, use an empty path. The editable manuscript is generated from the final tables and figures with `python paper/build.py` using python-docx 1.2.0.
 
-Two interruptions affected the final run. The original MOEA/D result for L1002 and fourth weight of MILP-WS for L1009 are retained in `results/final/interruptions`. The reruns use the original seeds, weights and budgets. The MOEA/D assignments were identical. The timing calibration log includes all attempted budgets, including interrupted trials. Run `python -m paper.verify` to check the locked versions, capacity constraints, weights, hypervolumes, ranks, Friedman statistic and timing selection.
+The timing calibration log includes all attempted budgets. Run `python -m paper.verify` to check the pinned versions, capacity constraints, weights, hypervolumes, ranks, Friedman statistic and timing selection.

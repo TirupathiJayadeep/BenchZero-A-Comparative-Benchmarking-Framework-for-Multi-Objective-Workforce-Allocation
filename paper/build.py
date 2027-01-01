@@ -348,7 +348,7 @@ def build():
     equation(21, "δ = Pr(X > Y) − Pr(X < Y)")
     heading("7  Experimental Setup")
     para(
-        f"All runs used a single worker on one machine with Python {protocol['python']}, NumPy {packages['numpy']}, SciPy {packages['scipy']} and pymoo {packages['pymoo']}. HiGHS and numerical libraries were configured for one thread. The primary study used 30 instances, with one run per solver and seed. Random Search and the metaheuristics used the evaluation budgets in Table 2. SA-MW counts proposals and the evolutionary methods count initial populations and offspring. The heuristics and MILP use their own stopping rules."
+        f"All runs used a single worker on one machine with Python {protocol['python']}, NumPy {packages['numpy']}, SciPy {packages['scipy']}, HiGHS {protocol['highs']} and pymoo {packages['pymoo']}. HiGHS and numerical libraries were configured for one thread. The primary study used 30 instances, with one run per solver and seed. Random Search and the metaheuristics used the evaluation budgets in Table 2. SA-MW counts proposals and the evolutionary methods count initial populations and offspring. The heuristics and MILP use their own stopping rules."
     )
     para(
         "For four large instances, seeds 1001–1004, each metaheuristic starts with a budget scaled by the ratio of MILP time to its primary run time. The first five trials adjust the budget using the latest observed time, rounded to a multiple of ten. For any remaining misses, up to three further adjustments use the closest trial so far. We stop within 5% of the target or retain the closest trial by elapsed time alone. Calibration trials are logged separately. The scalability study uses three seeds per size and one equal-weight solve with a 12-second limit."
@@ -528,6 +528,9 @@ def build():
     )
     para(
         "The pooled reference depends on the participating solvers. A different pool can change the normalisation and the distances. The synthetic model omits shifts, precedence, time windows and long-term fairness. One run per solver and seed leaves within-instance variability unmeasured. Four time-calibrated instances provide limited evidence for generalising the timing results."
+    )
+    para(
+        "The original supplementary generator and raw archives were unavailable. We report results for the documented generator in Section 4 and the same numerical library versions named in the original manuscript. The experiments evaluate protocol reproducibility on the implemented instances."
     )
     heading("10  Conclusion")
     para(

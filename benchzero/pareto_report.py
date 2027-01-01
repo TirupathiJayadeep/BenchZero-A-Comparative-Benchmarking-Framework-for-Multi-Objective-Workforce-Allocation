@@ -7,6 +7,7 @@ from importlib.metadata import version
 
 import numpy as np
 import pandas as pd
+from scipy.optimize._highspy import _core as highs_core
 from scipy.stats import rankdata, wilcoxon
 
 from benchzero.metrics.hypervolume import hv_3d
@@ -198,6 +199,10 @@ def report(root, *, workers=1):
         "generator": "legacy",
         "workers": workers,
         "solver_threads": 1,
+        "highs": ".".join(
+            str(getattr(highs_core, f"HIGHS_VERSION_{part}"))
+            for part in ("MAJOR", "MINOR", "PATCH")
+        ),
         "matched_tolerance": 0.05,
         "machine": platform.platform(),
         "cpu": platform.processor(),

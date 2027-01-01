@@ -8,6 +8,7 @@ import platform
 import numpy as np
 import pandas as pd
 from pymoo.indicators.hv import HV
+from pymoo.indicators.igd_plus import IGDPlus
 from scipy.stats import friedmanchisquare, rankdata
 from benchzero.paretobench import Instance, SOLVERS, WEIGHTS, front
 
@@ -21,9 +22,21 @@ def verify():
     assert protocol["workers"] == protocol["solver_threads"] == 1
     assert protocol["generator"] == "legacy"
     assert platform.python_version() == protocol["python"]
-    for entry in (ROOT / "requirements.lock").read_text().splitlines():
-        name, pin = entry.split("==")
+    pins = dict(
+        entry.split("==")
+        for entry in (ROOT / "requirements.lock").read_text().splitlines()
+    )
+    if protocol["packages"]["scipy"] == "1.18.1":
+        pins.update(
+            entry.split("==")
+            for entry in (ROOT / "requirements-paper-stack.txt")
+            .read_text()
+            .splitlines()
+        )
+    for name, pin in pins.items():
         assert version(name) == pin, name
+    for name, measured in protocol["packages"].items():
+        assert version(name) == measured, name
     metrics = pd.read_csv(root / "metrics.csv")
     assert len(metrics) == 210
     indicator = HV(ref_point=np.full(3, 1.1))
@@ -43,11 +56,20 @@ def verify():
         pooled = np.vstack(list(archives.values()))
         ref = pooled[front(pooled)]
         span = np.ptp(ref, axis=0)
+        denominator = np.where(span == 0, 1, span)
+        lower = ref.min(0)
+        distance = IGDPlus((ref - lower) / denominator)
+        ref_keys = set(map(tuple, ref))
         for name, values in archives.items():
-            points = (values - ref.min(0)) / np.where(span == 0, 1, span)
+            points = (values - lower) / denominator
             hv = indicator(points) if len(points) else 0.0
-            expected = group.loc[group.solver == name, "hv"].item()
-            np.testing.assert_allclose(hv, expected, atol=1e-12)
+            row = group.loc[group.solver == name].iloc[0]
+            np.testing.assert_allclose(hv, row.hv, atol=1e-12)
+            np.testing.assert_allclose(
+                distance(points) if len(points) else np.nan, row.igd_plus, atol=1e-12
+            )
+            cr = len(ref_keys.intersection(map(tuple, values))) / len(ref_keys)
+            np.testing.assert_allclose(cr, row.cr, atol=1e-12)
     values = metrics.pivot(index=["size", "seed"], columns="solver", values="hv")
     ranks = pd.read_csv(root / "ranks.csv").set_index("solver")
     np.testing.assert_allclose(

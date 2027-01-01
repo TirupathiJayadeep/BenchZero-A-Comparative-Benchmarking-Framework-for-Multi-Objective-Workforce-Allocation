@@ -1,9 +1,9 @@
 {
   "alpha": 0.05,
-  "q_range": 4.1695541550065425,
-  "q_alpha": 2.948320017529671,
+  "q_range": 4.169554155006547,
+  "q_alpha": 2.9483200175296744,
   "SE": 0.5577733510227171,
-  "CD": 1.6444943360648805,
+  "CD": 1.6444943360648825,
   "groups": [
     [
       "MILP-WS",
@@ -11,7 +11,8 @@
     ],
     [
       "MOEA-D",
-      "SA-MW"
+      "SA-MW",
+      "NSGA-II"
     ],
     [
       "SA-MW",
@@ -46,28 +47,28 @@
     {
       "solver_a": "Random Search",
       "solver_b": "MILP-WS",
-      "abs_rank_diff": 5.9,
+      "abs_rank_diff": 6.0,
       "p": 0.0,
       "significant": true
     },
     {
       "solver_a": "Random Search",
       "solver_b": "SA-MW",
-      "abs_rank_diff": 3.466667,
-      "p": 1.0752096657462573e-08,
+      "abs_rank_diff": 3.433333,
+      "p": 1.5701961064706893e-08,
       "significant": true
     },
     {
       "solver_a": "Random Search",
       "solver_b": "NSGA-II",
-      "abs_rank_diff": 3.266667,
-      "p": 9.893977981345614e-08,
+      "abs_rank_diff": 3.3,
+      "p": 6.895111015481348e-08,
       "significant": true
     },
     {
       "solver_a": "Random Search",
       "solver_b": "MOEA-D",
-      "abs_rank_diff": 5.033333,
+      "abs_rank_diff": 4.933333,
       "p": 1.1102230246251565e-16,
       "significant": true
     },
@@ -75,115 +76,115 @@
       "solver_a": "Greedy-MW",
       "solver_b": "LS-MW",
       "abs_rank_diff": 1.1,
-      "p": 0.43254185578688864,
+      "p": 0.43254185578688853,
       "significant": false
     },
     {
       "solver_a": "Greedy-MW",
       "solver_b": "MILP-WS",
-      "abs_rank_diff": 4.783333,
-      "p": 3.3306690738754696e-16,
+      "abs_rank_diff": 4.883333,
+      "p": 1.1102230246251565e-16,
       "significant": true
     },
     {
       "solver_a": "Greedy-MW",
       "solver_b": "SA-MW",
-      "abs_rank_diff": 2.35,
-      "p": 0.0005021151097513998,
+      "abs_rank_diff": 2.316667,
+      "p": 0.0006499004988059776,
       "significant": true
     },
     {
       "solver_a": "Greedy-MW",
       "solver_b": "NSGA-II",
-      "abs_rank_diff": 2.15,
-      "p": 0.0022278699207001207,
+      "abs_rank_diff": 2.183333,
+      "p": 0.0017549968421756157,
       "significant": true
     },
     {
       "solver_a": "Greedy-MW",
       "solver_b": "MOEA-D",
-      "abs_rank_diff": 3.916667,
-      "p": 4.593192493018705e-11,
+      "abs_rank_diff": 3.816667,
+      "p": 1.6317147633060358e-10,
       "significant": true
     },
     {
       "solver_a": "LS-MW",
       "solver_b": "MILP-WS",
-      "abs_rank_diff": 3.683333,
-      "p": 8.420685260190908e-10,
+      "abs_rank_diff": 3.783333,
+      "p": 2.4723245672930716e-10,
       "significant": true
     },
     {
       "solver_a": "LS-MW",
       "solver_b": "SA-MW",
-      "abs_rank_diff": 1.25,
-      "p": 0.27346187631182806,
+      "abs_rank_diff": 1.216667,
+      "p": 0.3056174300520458,
       "significant": false
     },
     {
       "solver_a": "LS-MW",
       "solver_b": "NSGA-II",
-      "abs_rank_diff": 1.05,
-      "p": 0.49199292925650917,
+      "abs_rank_diff": 1.083333,
+      "p": 0.4521215326183937,
       "significant": false
     },
     {
       "solver_a": "LS-MW",
       "solver_b": "MOEA-D",
-      "abs_rank_diff": 2.816667,
-      "p": 9.168952487925708e-06,
+      "abs_rank_diff": 2.716667,
+      "p": 2.29657062273958e-05,
       "significant": true
     },
     {
       "solver_a": "MILP-WS",
       "solver_b": "SA-MW",
-      "abs_rank_diff": 2.433333,
-      "p": 0.0002591085899701362,
+      "abs_rank_diff": 2.566667,
+      "p": 8.562972703807237e-05,
       "significant": true
     },
     {
       "solver_a": "MILP-WS",
       "solver_b": "NSGA-II",
-      "abs_rank_diff": 2.633333,
-      "p": 4.81470207703838e-05,
+      "abs_rank_diff": 2.7,
+      "p": 2.667883536955351e-05,
       "significant": true
     },
     {
       "solver_a": "MILP-WS",
       "solver_b": "MOEA-D",
-      "abs_rank_diff": 0.866667,
-      "p": 0.7119017300607022,
+      "abs_rank_diff": 1.066667,
+      "p": 0.4719530891268129,
       "significant": false
     },
     {
       "solver_a": "SA-MW",
       "solver_b": "NSGA-II",
-      "abs_rank_diff": 0.2,
-      "p": 0.9998329709391733,
+      "abs_rank_diff": 0.133333,
+      "p": 0.9999846516319578,
       "significant": false
     },
     {
       "solver_a": "SA-MW",
       "solver_b": "MOEA-D",
-      "abs_rank_diff": 1.566667,
-      "p": 0.07378332236877805,
+      "abs_rank_diff": 1.5,
+      "p": 0.10088450136392069,
       "significant": false
     },
     {
       "solver_a": "NSGA-II",
       "solver_b": "MOEA-D",
-      "abs_rank_diff": 1.766667,
-      "p": 0.02581261020449155,
-      "significant": true
+      "abs_rank_diff": 1.633333,
+      "p": 0.052951708797701724,
+      "significant": false
     }
   ],
   "mean_ranks": {
     "Random Search": 7.0,
     "Greedy-MW": 5.883333333333334,
     "LS-MW": 4.783333333333333,
-    "MILP-WS": 1.1,
-    "SA-MW": 3.533333333333333,
-    "NSGA-II": 3.7333333333333334,
-    "MOEA-D": 1.9666666666666666
+    "MILP-WS": 1.0,
+    "SA-MW": 3.566666666666667,
+    "NSGA-II": 3.7,
+    "MOEA-D": 2.066666666666667
   }
 }

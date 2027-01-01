@@ -4,7 +4,7 @@ A reproducible benchmark for multi-objective workforce allocation across exact, 
 
 ## Reproduction
 
-Use Python 3.13.5 and install the pinned packages with `python -m pip install -r requirements.lock`. Run `python -m pytest` to check the implementation and the instance fingerprints.
+Use Python 3.13.5. Install the base pins with `python -m pip install -r requirements.lock`, then apply the published study's NumPy and SciPy pins with `python -m pip install --no-deps -r requirements-paper-stack.txt`. Run `python -m pytest` to check the implementation and the instance fingerprints.
 
 Run `python -m paper.verify` to independently check the archived results. Run `python -m benchzero paretobench --out results/final --workers 1` to validate the archived assignments and regenerate the tables and plots. For a new run, use an empty output folder. Use a single worker and set OPENBLAS_NUM_THREADS, OMP_NUM_THREADS and MKL_NUM_THREADS to 1 before launching Python.
 
@@ -17,4 +17,4 @@ Run `python -m paper.verify` to independently check the archived results. Run `p
 - [Time calibration trials](results/final/calibration.csv)
 - [Paired tests](results/final/pairwise.csv)
 
-The manuscript uses only the final single-worker study. The original supplementary generator was unavailable. The paper specifies the implemented generator and records the environment used for the final study.
+The manuscript uses the final single-worker study with NumPy 2.5.4 and SciPy 1.18.1. The original supplementary generator was unavailable. The paper specifies the implemented generator and records the environment used for the final study.
